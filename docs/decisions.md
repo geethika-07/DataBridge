@@ -1,9 +1,13 @@
-# Tooling verification and decision proposals
+# Tooling verification and decisions
 
 **Task:** T1.1 Tooling verification  
 **Requirements in context:** NFR-001, NFR-008, FR-010, SEC-001, SEC-002, SEC-009, SEC-012
 
-This record reflects the installed environment on Windows with local Python 3.13.1 on 2026-12-14. The Docker image uses Python 3.12. CI is planned for both Python versions in Phase 4. The editable install completed successfully after pip was allowed network access. Versions below are the exact `pip list` output for the direct dependencies and development tools requested by T1.1.
+This record reflects the verified T1.1 environment. The editable install completed successfully after pip was allowed network access. Versions below are the exact `pip list` output for the direct dependencies and development tools requested by T1.1.
+
+## Environment
+
+The local environment uses Windows with Python 3.13.1. The Docker image uses Python 3.12. CI is planned for both Python versions in Phase 4.
 
 | Package | Installed version |
 |---|---:|
@@ -61,7 +65,7 @@ These observations support checking parse-list length, query root type, the full
 
 A minimal `BaseSettings` subclass using `SettingsConfigDict(env_prefix="DATABRIDGE_")` read `DATABRIDGE_VALUE=works` as the field value `works`. The configured prefix is applied to environment variable names as required.
 
-## Decision proposals — Proposed, pending owner approval
+## Approved decisions (with conditions)
 
 ### D-2: Async versus sync SQLAlchemy
 
@@ -85,8 +89,8 @@ SQLGlot parses `EXPLAIN` as a `Command` fallback with a warning. Reject any `Com
 |---|---|
 | `.venv\\Scripts\\python.exe -m pip install -e ".[dev]"` | Exit 0 after network access was allowed; editable project and dev dependencies installed. |
 | `.venv\\Scripts\\python.exe -m ruff check .` | Passes with no findings. A docstring in `src/databridge/execution/__init__.py` was shortened to fix the scaffold's `E501`; this small fix was outside original T1.1 scope. |
-| `.venv\\Scripts\\python.exe -m ruff format --check .` | Exit 0: `24 files already formatted`. |
+| `.venv\\Scripts\\python.exe -m ruff format --check .` | Exit 0: `25 files already formatted`. |
 | `.venv\\Scripts\\python.exe -m mypy src` | Exit 0: `Success: no issues found in 9 source files`. |
-| `.venv\\Scripts\\python.exe -m pytest` | Exit 5: `collected 0 items` / `no tests ran`; expected for the current empty test suite. No warnings. |
+| `.venv\\Scripts\\python.exe -m pytest` | Exit 5 (confirmed via PowerShell `$LASTEXITCODE`): `collected 0 items` / `no tests ran`; expected for the current empty test suite. No warnings. |
 
 The pytest settings in `pyproject.toml` were updated to set `asyncio_default_fixture_loop_scope` and disable the cache provider, addressing the deprecation warning and avoiding cache writes. This small fix was outside original T1.1 scope. No application functionality was implemented, no database connection was made, and Docker was not started.
