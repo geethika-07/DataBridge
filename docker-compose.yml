@@ -1,0 +1,41 @@
+# Local development environment. Nothing here starts automatically.
+#   docker compose up -d postgres              -> database only
+#   docker compose run --rm -i databridge      -> MCP server over stdio (profile "server")
+# Secrets come from .env (see .env.example); there are no hardcoded credentials.
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-databridge_dev}
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:-databridge_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Set POSTGRES_ADMIN_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Phase 1: mount role creation + seed SQL (see specs/database-spec.md).
+      # - ./scripts/db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  databridge:
+    profiles: ["server"]
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABRIDGE_DATABASE_URL: postgresql+psycopg://${DATABRIDGE_DB_USER:-databridge_ro}:${DATABRIDGE_DB_PASSWORD:?Set DATABRIDGE_DB_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-databridge_dev}
+      DATABRIDGE_ALLOWED_SCHEMAS: ${DATABRIDGE_ALLOWED_SCHEMAS:-public}
+      DATABRIDGE_STATEMENT_TIMEOUT_MS: ${DATABRIDGE_STATEMENT_TIMEOUT_MS:-5000}
+    stdin_open: true
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  pgdata:
