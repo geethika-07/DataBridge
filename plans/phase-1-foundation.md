@@ -7,7 +7,7 @@
 ## Tasks
 
 - [x] **T1.1 Tooling verification.** Create venv, install dependencies, verify versions and the real APIs of `mcp`, `sqlalchemy`, `psycopg`, `sqlglot`; adjust `pyproject.toml` ranges; confirm `ruff`, `mypy`, `pytest` run on the empty package. *DoD:* tooling commands run clean; versions recorded in `docs/decisions.md`; decisions D-2, D-3, D-6 resolved.
-- [ ] **T1.2 Config.** Implement `config.py` with pydantic-settings, defaults and range validation, secret redaction. *Tests:* defaults, overrides, invalid values, redaction. *DoD:* FR-009, SEC-011 tests green.
+- [x] **T1.2 Config.** Implement `config.py` with pydantic-settings, defaults and range validation, secret redaction. *Tests:* defaults, overrides, invalid values, redaction. *DoD:* FR-009, SEC-011 tests green.
 - [ ] **T1.3 Database engine.** Engine factory, pool settings, session options (read-only default, timeouts, `application_name`), startup self-check that fails closed. *Depends:* T1.2. *Tests:* unit (option building), integration (self-check pass/fail with a privileged role).
 - [ ] **T1.4 Seed database and roles.** `scripts/db/init/` SQL: roles per database-spec, seed schema and data; Compose volume mount enabled. *Depends:* T1.3 design. *DoD:* `docker compose up -d postgres` yields a seeded DB where `databridge_ro` can SELECT and cannot write (verified manually, then by test).
 - [ ] **T1.5 Schema inspector.** Implement `database/` inspector with allowed-schema filtering and the three output shapes. *Depends:* T1.3, T1.4. *Tests:* integration against seed DB.
