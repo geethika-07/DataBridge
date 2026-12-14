@@ -15,7 +15,7 @@ venv/
 .coverage
 coverage.xml
 htmlcov/
-
+.cache/
 # Secrets and local configuration (never commit)
 .env
 .env.*

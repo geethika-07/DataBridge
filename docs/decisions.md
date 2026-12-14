@@ -1,0 +1,92 @@
+# Tooling verification and decision proposals
+
+**Task:** T1.1 Tooling verification  
+**Requirements in context:** NFR-001, NFR-008, FR-010, SEC-001, SEC-002, SEC-009, SEC-012
+
+This record reflects the installed environment on Windows with local Python 3.13.1 on 2026-12-14. The Docker image uses Python 3.12. CI is planned for both Python versions in Phase 4. The editable install completed successfully after pip was allowed network access. Versions below are the exact `pip list` output for the direct dependencies and development tools requested by T1.1.
+
+| Package | Installed version |
+|---|---:|
+| mcp | 1.30.0 |
+| SQLAlchemy | 2.0.59 |
+| psycopg | 3.3.10 |
+| sqlglot | 30.40.0 |
+| pydantic | 2.14.4 |
+| pydantic-settings | 2.16.4 |
+| pytest | 9.2.0 |
+| pytest-asyncio | 1.5.0 |
+| pytest-cov | 7.1.0 |
+| ruff | 0.17.7 |
+| mypy | 2.4.1 |
+
+The declared dependency ranges installed successfully on Python 3.13, so no range correction was indicated by this verification. SQLGlot is now pinned exactly in `pyproject.toml` because its security-sensitive AST behavior must be reproducible.
+
+## Installed API findings
+
+### MCP SDK 1.30.0
+
+Inspection was against the installed `mcp.server.fastmcp.server`, `mcp.server.lowlevel.server`, `mcp.server.stdio`, and `mcp.types` modules.
+
+- The high-level path is `FastMCP(name=...)`, `@server.tool(name=..., description=..., annotations=..., structured_output=...)`, and `server.run(transport="stdio")` (or `await server.run_stdio_async()`). The decorator source passes the description, annotations and structured-output option to registration.
+- `ToolAnnotations` supports `readOnlyHint`, `destructiveHint`, `idempotentHint`, and `openWorldHint`.
+- In the low-level API, `Server(name=...)` registers list/call handlers via `@server.list_tools()` and `@server.call_tool()`. `mcp.server.stdio.stdio_server()` supplies stdin/stdout streams for `Server.run(...)`. The call handler may return `CallToolResult(content=..., structuredContent=..., isError=...)` directly.
+- The low-level handler implementation explicitly accepts a `dict` as structured output, mirrors that object as JSON text content, and sets `isError=False`. It returns an explicitly supplied `CallToolResult` as-is. Exceptions in the handler become error results through `_make_error_result`; inspect that helper before relying on its exact serialization.
+- The FastMCP registration API includes `structured_output`. The SDK also provides `ToolError` for tool failures; its exact payload representation should be exercised in a protocol test before adopting it for the spec's requirement that the JSON error body accompany `isError=true`.
+- Trade-off: FastMCP is a compact registration and stdio path with declarative descriptions, annotations and structured-output support. Low-level `Server` exposes `CallToolResult` fields directly and offers more control over the exact content/error response, at the cost of manual registration and protocol plumbing. Both shapes exist in the installed SDK.
+
+### SQLAlchemy 2.0.59 and psycopg 3.3.10
+
+- `sqlalchemy.ext.asyncio.create_async_engine(url, **kw)` accepted `postgresql+psycopg://user:pass@localhost/db` and constructed an `AsyncEngine` without opening a database connection. The constructor accepted `connect_args={"options": "-c default_transaction_read_only=on"}`, `pool_size`, `max_overflow`, `pool_timeout`, and `pool_recycle`.
+- `AsyncConnection.run_sync(fn, *arg, **kw)` exists. The supported inspection pattern is `await async_connection.run_sync(lambda sync_connection: sqlalchemy.inspect(sync_connection))`; pass that synchronous connection to `inspect()` and use the returned Inspector inside the callback. This task did not connect to a database or call Inspector methods against a live database.
+- The dialect and async engine are provided by the installed SQLAlchemy psycopg dialect and psycopg 3 package. Engine construction was verified; a network/database connection was not attempted.
+
+### SQLGlot 30.40.0, PostgreSQL dialect
+
+`sqlglot.parse(sql, read="postgres")` returned these roots (each entry below is the expression class and canonical SQL rendering). A writable CTE remains rooted at `Select`, so a validator must inspect descendants, not only the root.
+
+| Input shape | Root expression and representation |
+|---|---|
+| `SELECT 1` | `Select`; renders `SELECT 1` |
+| `WITH x AS (DELETE FROM t RETURNING *) SELECT * FROM x` | `Select`; the `With` is attached to the select tree and the CTE body contains a `Delete` node |
+| `SELECT 1 INTO x` | `Select`; `INTO` is represented on the `Select` expression |
+| `INSERT INTO t VALUES (1)` | `Insert` |
+| `COPY t TO STDOUT` | `Copy` |
+| `SET statement_timeout = 1` | `Set` |
+| `EXPLAIN SELECT 1` | `Command`; parser emitted an unsupported-syntax warning and fell back to `Command` |
+| `SELECT 1; SELECT 2` | two `Select` expressions in the returned list |
+
+These observations support checking parse-list length, query root type, the full AST for DML/DDL nodes, and the `Select` `into` argument. The warning and fallback for EXPLAIN reinforce rejecting it as an unsupported/non-query root. Parser behavior is version-sensitive; validator tests must pin and cover the chosen SQLGlot release.
+
+### pydantic-settings 2.16.4
+
+A minimal `BaseSettings` subclass using `SettingsConfigDict(env_prefix="DATABRIDGE_")` read `DATABRIDGE_VALUE=works` as the field value `works`. The configured prefix is applied to environment variable names as required.
+
+## Decision proposals — Proposed, pending owner approval
+
+### D-2: Async versus sync SQLAlchemy
+
+**Approved by owner (with conditions):** use SQLAlchemy Core's async engine with psycopg 3 (`postgresql+psycopg://`) as AD-007 proposes. The installed dialect constructed an `AsyncEngine`, and its `run_sync` bridge supports SQLAlchemy's synchronous Inspector API without requiring an async Inspector. This matches the MCP server's async request lifecycle and avoids blocking it during database work. Pool and session options can be supplied during engine creation. T1.3 must verify a real async psycopg connection on Windows: psycopg async is known not to work with the default `ProactorEventLoop`. If it fails, use the selector event loop or a sync engine in a threadpool. T1.1 verified construction and APIs only; transaction behavior, options, and startup checks still require implementation and tests in T1.3.
+
+### D-3: MCP API and structured output
+
+**Approved by owner (with conditions):** use the high-level `FastMCP` helper for stdio registration, tool descriptions, annotations, and structured success results. The first sub-task of T1.6 is a protocol test proving that a tool failure returns `isError=true` with our JSON error body. If FastMCP cannot meet that wire contract cleanly, use the low-level `Server` with `CallToolResult`. This does not change the MCP tools spec's result contract.
+
+### D-6: Dependency pinning policy
+
+**Approved by owner (with conditions):** pin SQLGlot exactly to `30.40.0` in `pyproject.toml` because validator outcomes depend on its AST behavior. Generate a constraints file for the other packages at the end of Phase 1, on Linux or in Docker. The Dockerfile must install with that constraints file. Keep other direct dependency ranges bounded by tested compatibility and record the supported lock-generation/update procedure.
+
+## Notes for Phase 2
+
+SQLGlot parses `EXPLAIN` as a `Command` fallback with a warning. Reject any `Command` fallback, and evaluate `error_level=RAISE` during validator design. In T2.1, probe `SHOW`, `DO`, `CALL`, `PREPARE`, `EXECUTE`, `LISTEN`, `NOTIFY`, `VACUUM`, and `LOCK` to establish their representations and ensure fail-closed rejection.
+
+## Check results
+
+| Command | Result observed |
+|---|---|
+| `.venv\\Scripts\\python.exe -m pip install -e ".[dev]"` | Exit 0 after network access was allowed; editable project and dev dependencies installed. |
+| `.venv\\Scripts\\python.exe -m ruff check .` | Passes with no findings. A docstring in `src/databridge/execution/__init__.py` was shortened to fix the scaffold's `E501`; this small fix was outside original T1.1 scope. |
+| `.venv\\Scripts\\python.exe -m ruff format --check .` | Exit 0: `24 files already formatted`. |
+| `.venv\\Scripts\\python.exe -m mypy src` | Exit 0: `Success: no issues found in 9 source files`. |
+| `.venv\\Scripts\\python.exe -m pytest` | Exit 5: `collected 0 items` / `no tests ran`; expected for the current empty test suite. No warnings. |
+
+The pytest settings in `pyproject.toml` were updated to set `asyncio_default_fixture_loop_scope` and disable the cache provider, addressing the deprecation warning and avoiding cache writes. This small fix was outside original T1.1 scope. No application functionality was implemented, no database connection was made, and Docker was not started.

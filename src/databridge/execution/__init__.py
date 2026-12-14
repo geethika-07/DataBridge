@@ -1,1 +1,1 @@
-"""Read-only query execution, limits, pagination, EXPLAIN and error mapping (Phase 2-3). See specs/architecture.md."""
+"""Read-only query execution, pagination, EXPLAIN and error mapping (Phases 2-3)."""
