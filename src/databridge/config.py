@@ -169,7 +169,10 @@ def load_settings() -> Settings:
                 field_name = location[0]
                 variable_name = f"DATABRIDGE_{field_name.upper()}"
                 variable_names.add(variable_name)
-                error_details.append(f"{variable_name}: {error['msg']}")
+                message = str(error["msg"])
+                while message.startswith("Value error, "):
+                    message = message.removeprefix("Value error, ")
+                error_details.append(f"{variable_name}: {message}")
             elif not location:
                 variable_names.update({"DATABRIDGE_DEFAULT_PAGE_SIZE", "DATABRIDGE_MAX_PAGE_SIZE"})
 

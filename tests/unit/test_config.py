@@ -325,6 +325,20 @@ def test_FR_009_allowed_schemas_reject_empty_entries(
         load_settings()
 
 
+def test_FR_009_validation_message_does_not_repeat_value_error_prefix(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Sanitized config errors retain the useful cause without duplicated Pydantic prefixes."""
+    set_database_url(monkeypatch)
+    monkeypatch.setenv("DATABRIDGE_ALLOWED_SCHEMAS", "public,,sales")
+
+    with pytest.raises(ValueError) as error:
+        load_settings()
+
+    assert "must not contain empty schema entries" in str(error.value)
+    assert "Value error, Value error," not in str(error.value)
+
+
 def test_FR_009_allowed_schemas_reject_duplicates(monkeypatch: pytest.MonkeyPatch) -> None:
     """Repeated schema names are rejected after whitespace trimming."""
     set_database_url(monkeypatch)

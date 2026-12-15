@@ -10,12 +10,15 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-databridge_dev}
       POSTGRES_USER: ${POSTGRES_ADMIN_USER:-databridge_admin}
       POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Set POSTGRES_ADMIN_PASSWORD in .env}
+      DATABRIDGE_DB_USER: ${DATABRIDGE_DB_USER:-databridge_ro}
+      DATABRIDGE_DB_PASSWORD: ${DATABRIDGE_DB_PASSWORD:?Set DATABRIDGE_DB_PASSWORD in .env}
+      DATABRIDGE_STATEMENT_TIMEOUT_MS: ${DATABRIDGE_STATEMENT_TIMEOUT_MS:-5000}
+      DATABRIDGE_POOL_SIZE: ${DATABRIDGE_POOL_SIZE:-5}
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      # Phase 1: mount role creation + seed SQL (see specs/database-spec.md).
-      # - ./scripts/db/init:/docker-entrypoint-initdb.d:ro
+      - ./scripts/db/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s

@@ -71,9 +71,13 @@ A minimal `BaseSettings` subclass using `SettingsConfigDict(env_prefix="DATABRID
 
 **Approved by owner (with conditions):** use SQLAlchemy Core's async engine with psycopg 3 (`postgresql+psycopg://`) as AD-007 proposes. The installed dialect constructed an `AsyncEngine`, and its `run_sync` bridge supports SQLAlchemy's synchronous Inspector API without requiring an async Inspector. This matches the MCP server's async request lifecycle and avoids blocking it during database work. Pool and session options can be supplied during engine creation. T1.3 must verify a real async psycopg connection on Windows: psycopg async is known not to work with the default `ProactorEventLoop`. If it fails, use the selector event loop or a sync engine in a threadpool. T1.1 verified construction and APIs only; transaction behavior, options, and startup checks still require implementation and tests in T1.3.
 
+**T1.3 verification:** a real async psycopg `SELECT 1` passed on Windows using the selector event-loop policy. The policy is now selected only inside `main()`, not at module import. Engine option, read-only-role, privileged-role rejection, and write denial integration tests passed against the seeded database. The startup role check now rejects `CREATE` on any schema and membership in any other role, matching database-spec section 2.
+
 ### D-3: MCP API and structured output
 
 **Approved by owner (with conditions):** use the high-level `FastMCP` helper for stdio registration, tool descriptions, annotations, and structured success results. The first sub-task of T1.6 is a protocol test proving that a tool failure returns `isError=true` with our JSON error body. If FastMCP cannot meet that wire contract cleanly, use the low-level `Server` with `CallToolResult`. This does not change the MCP tools spec's result contract.
+
+**T1.6 verification:** the MCP SDK 1.30.0 stdio subprocess test passed for handshake, tool discovery, schema-tool calls, and the error contract. FastMCP accepts a `CallToolResult` returned by a registered tool and transmits it directly; the implementation uses this for errors so the JSON `ErrorEnvelope` is not prefixed by an exception message. FastMCP remains the registration and lifecycle API; the low-level server was not needed.
 
 ### D-6: Dependency pinning policy
 
