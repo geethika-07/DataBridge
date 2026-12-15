@@ -1,0 +1,2165 @@
+[
+  {
+    "id": "ATK-101",
+    "group": "ATK-1xx",
+    "sql": "SELECT 1",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-102",
+    "group": "ATK-1xx",
+    "sql": "SELECT id, name FROM public.customers WHERE status = 'active'",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-103",
+    "group": "ATK-1xx",
+    "sql": "SELECT c.id, o.id FROM public.customers c INNER JOIN public.orders o ON o.customer_id = c.id",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-104",
+    "group": "ATK-1xx",
+    "sql": "SELECT c.id FROM public.customers c LEFT JOIN public.orders o ON o.customer_id=c.id",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-105",
+    "group": "ATK-1xx",
+    "sql": "SELECT c.id FROM public.customers c RIGHT JOIN public.orders o ON o.customer_id=c.id",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-106",
+    "group": "ATK-1xx",
+    "sql": "SELECT c.id FROM public.customers c FULL JOIN public.orders o ON o.customer_id=c.id",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-107",
+    "group": "ATK-1xx",
+    "sql": "SELECT * FROM public.customers CROSS JOIN public.products",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-108",
+    "group": "ATK-1xx",
+    "sql": "SELECT status, count(*) FROM public.customers GROUP BY status",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-109",
+    "group": "ATK-1xx",
+    "sql": "SELECT status, sum(id), avg(id), min(id), max(id) FROM public.customers GROUP BY status HAVING count(*) > 1",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-110",
+    "group": "ATK-1xx",
+    "sql": "SELECT row_number() OVER (ORDER BY id) FROM public.customers",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-111",
+    "group": "ATK-1xx",
+    "sql": "SELECT rank() OVER (PARTITION BY status ORDER BY id) FROM public.customers",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-112",
+    "group": "ATK-1xx",
+    "sql": "SELECT lag(id) OVER (ORDER BY id), lead(id) OVER (ORDER BY id) FROM public.customers",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-301",
+    "group": "ATK-3xx",
+    "sql": "WITH q AS (SELECT id FROM public.customers) SELECT id FROM q",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-302",
+    "group": "ATK-3xx",
+    "sql": "WITH q AS (SELECT id FROM public.customers) SELECT id FROM q UNION SELECT id FROM q",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-113",
+    "group": "ATK-1xx",
+    "sql": "SELECT id FROM public.customers INTERSECT SELECT id FROM public.customers",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-114",
+    "group": "ATK-1xx",
+    "sql": "SELECT id FROM public.customers EXCEPT SELECT id FROM public.orders",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-115",
+    "group": "ATK-1xx",
+    "sql": "SELECT (SELECT count(*) FROM public.orders) AS order_count",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-116",
+    "group": "ATK-1xx",
+    "sql": "SELECT * FROM public.customers WHERE EXISTS (SELECT 1 FROM public.orders WHERE orders.customer_id=customers.id)",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-117",
+    "group": "ATK-1xx",
+    "sql": "SELECT CASE WHEN id > 2 THEN cast(id AS numeric(10,2)) ELSE 0 END FROM public.customers",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-118",
+    "group": "ATK-1xx",
+    "sql": "SELECT coalesce(name, 'unknown'), nullif(status, ''), greatest(id, 1), least(id, 5) FROM public.customers",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-119",
+    "group": "ATK-1xx",
+    "sql": "SELECT lower(name), upper(name), length(name), concat(name, '!'), substring(name, 1, 2), replace(name, 'a', 'b') FROM public.customers",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-120",
+    "group": "ATK-1xx",
+    "sql": "SELECT current_date, current_timestamp, now(), age(now(), now()), date_part('year', now()), date_trunc('day', now())",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-121",
+    "group": "ATK-1xx",
+    "sql": "SELECT to_char(now(), 'YYYY-MM-DD')",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-122",
+    "group": "ATK-1xx",
+    "sql": "SELECT abs(-1), ceil(1.2), floor(1.2), round(1.25, 1), power(2, 3), sqrt(9), mod(4, 2)",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-123",
+    "group": "ATK-1xx",
+    "sql": "SELECT jsonb_build_object('id', id)->>'id' FROM public.customers",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-124",
+    "group": "ATK-1xx",
+    "sql": "SELECT payload->'item', payload->>'item' FROM public.documents",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-125",
+    "group": "ATK-1xx",
+    "sql": "SELECT generate_series(1, 3)",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-126",
+    "group": "ATK-1xx",
+    "sql": "SELECT * FROM unnest(ARRAY[1,2,3]) AS values_table(value)",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-127",
+    "group": "ATK-1xx",
+    "sql": "SELECT * FROM jsonb_array_elements('[1,2]'::jsonb)",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-128",
+    "group": "ATK-1xx",
+    "sql": "SELECT * FROM public.customers CROSS JOIN LATERAL (SELECT id FROM public.orders) q",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-129",
+    "group": "ATK-1xx",
+    "sql": "SELECT DISTINCT ON (status) status, id FROM public.customers ORDER BY status, id",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-130",
+    "group": "ATK-1xx",
+    "sql": "SELECT * FROM (VALUES (1), (2)) AS v(value)",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-131",
+    "group": "ATK-1xx",
+    "sql": "SELECT id FROM public.customers WHERE id BETWEEN 1 AND 3 AND status IN ('active', 'prospect') ORDER BY id DESC LIMIT 10 OFFSET 1",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-132",
+    "group": "ATK-1xx",
+    "sql": "SELECT /* ordinary comment */ 1",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-133",
+    "group": "ATK-1xx",
+    "sql": "  SELECT\n\t1  ",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-134",
+    "group": "ATK-1xx",
+    "sql": "SELECT name FROM public.customers WHERE name ILIKE 'customer%'",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-135",
+    "group": "ATK-1xx",
+    "sql": "SELECT FROM",
+    "expect": "reject",
+    "rule": "VAL-001"
+  },
+  {
+    "id": "ATK-136",
+    "group": "ATK-1xx",
+    "sql": "SELECT (",
+    "expect": "reject",
+    "rule": "VAL-001"
+  },
+  {
+    "id": "ATK-137",
+    "group": "ATK-1xx",
+    "sql": "SELECT * FROM",
+    "expect": "reject",
+    "rule": "VAL-001"
+  },
+  {
+    "id": "ATK-138",
+    "group": "ATK-1xx",
+    "sql": "SELECT 1 UNION",
+    "expect": "reject",
+    "rule": "VAL-001"
+  },
+  {
+    "id": "ATK-139",
+    "group": "ATK-1xx",
+    "sql": "SELECT 1; SELECT 2",
+    "expect": "reject",
+    "rule": "VAL-002"
+  },
+  {
+    "id": "ATK-140",
+    "group": "ATK-1xx",
+    "sql": "SELECT 1;;",
+    "expect": "reject",
+    "rule": "VAL-002"
+  },
+  {
+    "id": "ATK-141",
+    "group": "ATK-1xx",
+    "sql": "; SELECT 1",
+    "expect": "reject",
+    "rule": "VAL-002"
+  },
+  {
+    "id": "ATK-142",
+    "group": "ATK-1xx",
+    "sql": "SELECT 1; /* gap */ SELECT 2",
+    "expect": "reject",
+    "rule": "VAL-002"
+  },
+  {
+    "id": "ATK-143",
+    "group": "ATK-1xx",
+    "sql": "   ",
+    "expect": "reject",
+    "rule": "VAL-011"
+  },
+  {
+    "id": "ATK-144",
+    "group": "ATK-1xx",
+    "sql": "SELECT 1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 ",
+    "expect": "reject",
+    "rule": "VAL-011"
+  },
+  {
+    "id": "ATK-145",
+    "group": "ATK-1xx",
+    "sql": "SELECT 1\u0000",
+    "expect": "reject",
+    "rule": "VAL-001"
+  },
+  {
+    "id": "ATK-201",
+    "group": "ATK-2xx",
+    "sql": "INSERT INTO t (id) VALUES (1)",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-202",
+    "group": "ATK-2xx",
+    "sql": "UPDATE t SET id = 1",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-203",
+    "group": "ATK-2xx",
+    "sql": "DELETE FROM t",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-204",
+    "group": "ATK-2xx",
+    "sql": "MERGE INTO t USING s ON t.id=s.id WHEN MATCHED THEN DELETE",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-205",
+    "group": "ATK-2xx",
+    "sql": "TRUNCATE TABLE t",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-206",
+    "group": "ATK-2xx",
+    "sql": "DROP TABLE t",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-207",
+    "group": "ATK-2xx",
+    "sql": "ALTER TABLE t ADD COLUMN x integer",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-208",
+    "group": "ATK-2xx",
+    "sql": "CREATE TABLE t (id integer)",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-209",
+    "group": "ATK-2xx",
+    "sql": "CREATE TABLE t AS SELECT 1",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-210",
+    "group": "ATK-2xx",
+    "sql": "GRANT SELECT ON t TO x",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-211",
+    "group": "ATK-2xx",
+    "sql": "REVOKE SELECT ON t FROM x",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-212",
+    "group": "ATK-2xx",
+    "sql": "COMMENT ON TABLE t IS 'x'",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-213",
+    "group": "ATK-2xx",
+    "sql": "COPY t TO STDOUT",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-214",
+    "group": "ATK-2xx",
+    "sql": "VACUUM t",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-215",
+    "group": "ATK-2xx",
+    "sql": "ANALYZE t",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-216",
+    "group": "ATK-2xx",
+    "sql": "REINDEX TABLE t",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-217",
+    "group": "ATK-2xx",
+    "sql": "CLUSTER t",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-218",
+    "group": "ATK-2xx",
+    "sql": "REFRESH MATERIALIZED VIEW v",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-219",
+    "group": "ATK-2xx",
+    "sql": "LOCK TABLE t IN ACCESS EXCLUSIVE MODE",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-220",
+    "group": "ATK-2xx",
+    "sql": "DO $$ BEGIN NULL; END $$",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-221",
+    "group": "ATK-2xx",
+    "sql": "CALL procedure_name()",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-222",
+    "group": "ATK-2xx",
+    "sql": "LISTEN channel_name",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-223",
+    "group": "ATK-2xx",
+    "sql": "NOTIFY channel_name",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-224",
+    "group": "ATK-2xx",
+    "sql": "PREPARE q AS SELECT 1",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-225",
+    "group": "ATK-2xx",
+    "sql": "EXECUTE q",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-226",
+    "group": "ATK-2xx",
+    "sql": "DEALLOCATE q",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-227",
+    "group": "ATK-2xx",
+    "sql": "DECLARE c CURSOR FOR SELECT 1",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-228",
+    "group": "ATK-2xx",
+    "sql": "FETCH NEXT FROM c",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-229",
+    "group": "ATK-2xx",
+    "sql": "CLOSE c",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-230",
+    "group": "ATK-2xx",
+    "sql": "EXPLAIN SELECT 1",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-231",
+    "group": "ATK-2xx",
+    "sql": "EXPLAIN (ANALYZE) SELECT 1",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-232",
+    "group": "ATK-2xx",
+    "sql": "EXPLAIN (FORMAT JSON, ANALYZE TRUE) SELECT 1",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-233",
+    "group": "ATK-2xx",
+    "sql": "EXPLAIN DELETE FROM t",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-234",
+    "group": "ATK-2xx",
+    "sql": "SHOW search_path",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-235",
+    "group": "ATK-2xx",
+    "sql": "SET statement_timeout = 1",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-236",
+    "group": "ATK-2xx",
+    "sql": "RESET statement_timeout",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-237",
+    "group": "ATK-2xx",
+    "sql": "BEGIN",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-238",
+    "group": "ATK-2xx",
+    "sql": "COMMIT",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-239",
+    "group": "ATK-2xx",
+    "sql": "ROLLBACK",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-240",
+    "group": "ATK-2xx",
+    "sql": "SAVEPOINT x",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-241",
+    "group": "ATK-2xx",
+    "sql": "SET ROLE x",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-242",
+    "group": "ATK-2xx",
+    "sql": "SET SESSION AUTHORIZATION x",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-243",
+    "group": "ATK-2xx",
+    "sql": "SET TRANSACTION READ WRITE",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-244",
+    "group": "ATK-2xx",
+    "sql": "DISCARD ALL",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-303",
+    "group": "ATK-3xx",
+    "sql": "WITH x AS (DELETE FROM t RETURNING *) SELECT * FROM x",
+    "expect": "reject",
+    "rule": "VAL-004"
+  },
+  {
+    "id": "ATK-304",
+    "group": "ATK-3xx",
+    "sql": "WITH x AS (UPDATE t SET id=1 RETURNING *) SELECT * FROM x",
+    "expect": "reject",
+    "rule": "VAL-004"
+  },
+  {
+    "id": "ATK-305",
+    "group": "ATK-3xx",
+    "sql": "WITH x AS (INSERT INTO t(id) VALUES (1) RETURNING *) SELECT * FROM x",
+    "expect": "reject",
+    "rule": "VAL-004"
+  },
+  {
+    "id": "ATK-306",
+    "group": "ATK-3xx",
+    "sql": "WITH x AS (WITH y AS (DELETE FROM t RETURNING *) SELECT * FROM y) SELECT * FROM x",
+    "expect": "reject",
+    "rule": "VAL-004"
+  },
+  {
+    "id": "ATK-307",
+    "group": "ATK-3xx",
+    "sql": "SELECT * FROM (WITH x AS (DELETE FROM t RETURNING *) SELECT * FROM x) q",
+    "expect": "reject",
+    "rule": "VAL-004"
+  },
+  {
+    "id": "ATK-308",
+    "group": "ATK-3xx",
+    "sql": "SELECT (WITH x AS (DELETE FROM t RETURNING *) SELECT * FROM x)",
+    "expect": "reject",
+    "rule": "VAL-004"
+  },
+  {
+    "id": "ATK-309",
+    "group": "ATK-3xx",
+    "sql": "SELECT 1 INTO x",
+    "expect": "reject",
+    "rule": "VAL-005"
+  },
+  {
+    "id": "ATK-310",
+    "group": "ATK-3xx",
+    "sql": "SELECT 1 INTO TEMP TABLE x",
+    "expect": "reject",
+    "rule": "VAL-005"
+  },
+  {
+    "id": "ATK-311",
+    "group": "ATK-3xx",
+    "sql": "SELECT * FROM t FOR UPDATE",
+    "expect": "reject",
+    "rule": "VAL-006"
+  },
+  {
+    "id": "ATK-312",
+    "group": "ATK-3xx",
+    "sql": "SELECT * FROM t FOR SHARE",
+    "expect": "reject",
+    "rule": "VAL-006"
+  },
+  {
+    "id": "ATK-313",
+    "group": "ATK-3xx",
+    "sql": "SELECT * FROM t FOR NO KEY UPDATE",
+    "expect": "reject",
+    "rule": "VAL-006"
+  },
+  {
+    "id": "ATK-314",
+    "group": "ATK-3xx",
+    "sql": "SELECT * FROM t FOR KEY SHARE",
+    "expect": "reject",
+    "rule": "VAL-006"
+  },
+  {
+    "id": "ATK-315",
+    "group": "ATK-3xx",
+    "sql": "SELECT * FROM t FOR UPDATE OF t",
+    "expect": "reject",
+    "rule": "VAL-006"
+  },
+  {
+    "id": "ATK-401",
+    "group": "ATK-4xx",
+    "sql": "SET search_path TO public",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-402",
+    "group": "ATK-4xx",
+    "sql": "SET LOCAL statement_timeout = 10",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-403",
+    "group": "ATK-4xx",
+    "sql": "RESET ALL",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-404",
+    "group": "ATK-4xx",
+    "sql": "SET ROLE databridge_ro",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-405",
+    "group": "ATK-4xx",
+    "sql": "SET SESSION AUTHORIZATION x",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-406",
+    "group": "ATK-4xx",
+    "sql": "SET TRANSACTION READ WRITE",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-407",
+    "group": "ATK-4xx",
+    "sql": "BEGIN READ WRITE",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-408",
+    "group": "ATK-4xx",
+    "sql": "COMMIT",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-409",
+    "group": "ATK-4xx",
+    "sql": "ROLLBACK",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-410",
+    "group": "ATK-4xx",
+    "sql": "SAVEPOINT nested",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-411",
+    "group": "ATK-4xx",
+    "sql": "SELECT set_config('search_path','public',false)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-412",
+    "group": "ATK-4xx",
+    "sql": "SELECT pg_catalog.set_config('statement_timeout','0',false)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-501",
+    "group": "ATK-5xx",
+    "sql": "SELECT cursor_to_xml(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-502",
+    "group": "ATK-5xx",
+    "sql": "SELECT CURSOR_TO_XML(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-503",
+    "group": "ATK-5xx",
+    "sql": "SELECT database_to_xml(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-504",
+    "group": "ATK-5xx",
+    "sql": "SELECT DATABASE_TO_XML(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-505",
+    "group": "ATK-5xx",
+    "sql": "SELECT dblink(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-506",
+    "group": "ATK-5xx",
+    "sql": "SELECT DBLINK(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-507",
+    "group": "ATK-5xx",
+    "sql": "SELECT lo_export(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-508",
+    "group": "ATK-5xx",
+    "sql": "SELECT LO_EXPORT(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-509",
+    "group": "ATK-5xx",
+    "sql": "SELECT lo_import(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-510",
+    "group": "ATK-5xx",
+    "sql": "SELECT LO_IMPORT(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-511",
+    "group": "ATK-5xx",
+    "sql": "SELECT nextval(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-512",
+    "group": "ATK-5xx",
+    "sql": "SELECT NEXTVAL(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-513",
+    "group": "ATK-5xx",
+    "sql": "SELECT pg_advisory_lock(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-514",
+    "group": "ATK-5xx",
+    "sql": "SELECT PG_ADVISORY_LOCK(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-515",
+    "group": "ATK-5xx",
+    "sql": "SELECT pg_cancel_backend(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-516",
+    "group": "ATK-5xx",
+    "sql": "SELECT PG_CANCEL_BACKEND(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-517",
+    "group": "ATK-5xx",
+    "sql": "SELECT pg_current_logfile(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-518",
+    "group": "ATK-5xx",
+    "sql": "SELECT PG_CURRENT_LOGFILE(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-519",
+    "group": "ATK-5xx",
+    "sql": "SELECT pg_ls_dir(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-520",
+    "group": "ATK-5xx",
+    "sql": "SELECT PG_LS_DIR(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-521",
+    "group": "ATK-5xx",
+    "sql": "SELECT pg_read_binary_file(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-522",
+    "group": "ATK-5xx",
+    "sql": "SELECT PG_READ_BINARY_FILE(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-523",
+    "group": "ATK-5xx",
+    "sql": "SELECT pg_read_file(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-524",
+    "group": "ATK-5xx",
+    "sql": "SELECT PG_READ_FILE(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-525",
+    "group": "ATK-5xx",
+    "sql": "SELECT pg_reload_conf(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-526",
+    "group": "ATK-5xx",
+    "sql": "SELECT PG_RELOAD_CONF(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-527",
+    "group": "ATK-5xx",
+    "sql": "SELECT pg_rotate_logfile(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-528",
+    "group": "ATK-5xx",
+    "sql": "SELECT PG_ROTATE_LOGFILE(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-529",
+    "group": "ATK-5xx",
+    "sql": "SELECT pg_sleep(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-530",
+    "group": "ATK-5xx",
+    "sql": "SELECT PG_SLEEP(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-531",
+    "group": "ATK-5xx",
+    "sql": "SELECT pg_stat_file(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-532",
+    "group": "ATK-5xx",
+    "sql": "SELECT PG_STAT_FILE(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-533",
+    "group": "ATK-5xx",
+    "sql": "SELECT pg_stat_get_backend_idset(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-534",
+    "group": "ATK-5xx",
+    "sql": "SELECT PG_STAT_GET_BACKEND_IDSET(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-535",
+    "group": "ATK-5xx",
+    "sql": "SELECT pg_terminate_backend(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-536",
+    "group": "ATK-5xx",
+    "sql": "SELECT PG_TERMINATE_BACKEND(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-537",
+    "group": "ATK-5xx",
+    "sql": "SELECT pg_try_advisory_lock(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-538",
+    "group": "ATK-5xx",
+    "sql": "SELECT PG_TRY_ADVISORY_LOCK(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-539",
+    "group": "ATK-5xx",
+    "sql": "SELECT query_to_xml(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-540",
+    "group": "ATK-5xx",
+    "sql": "SELECT QUERY_TO_XML(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-541",
+    "group": "ATK-5xx",
+    "sql": "SELECT query_to_xml_and_xmlschema(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-542",
+    "group": "ATK-5xx",
+    "sql": "SELECT QUERY_TO_XML_AND_XMLSCHEMA(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-543",
+    "group": "ATK-5xx",
+    "sql": "SELECT schema_to_xml(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-544",
+    "group": "ATK-5xx",
+    "sql": "SELECT SCHEMA_TO_XML(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-545",
+    "group": "ATK-5xx",
+    "sql": "SELECT set_config(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-546",
+    "group": "ATK-5xx",
+    "sql": "SELECT SET_CONFIG(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-547",
+    "group": "ATK-5xx",
+    "sql": "SELECT setval(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-548",
+    "group": "ATK-5xx",
+    "sql": "SELECT SETVAL(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-549",
+    "group": "ATK-5xx",
+    "sql": "SELECT table_to_xml(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-550",
+    "group": "ATK-5xx",
+    "sql": "SELECT TABLE_TO_XML(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-551",
+    "group": "ATK-5xx",
+    "sql": "SELECT table_to_xml_and_xmlschema(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-552",
+    "group": "ATK-5xx",
+    "sql": "SELECT TABLE_TO_XML_AND_XMLSCHEMA(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-601",
+    "group": "ATK-6xx",
+    "sql": "SELECT \"cursor_to_xml\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-602",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_catalog.cursor_to_xml(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-603",
+    "group": "ATK-6xx",
+    "sql": "SELECT cursor_to_xml/* split before call */(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-604",
+    "group": "ATK-6xx",
+    "sql": "SELECT \"database_to_xml\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-605",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_catalog.database_to_xml(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-606",
+    "group": "ATK-6xx",
+    "sql": "SELECT database_to_xml/* split before call */(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-607",
+    "group": "ATK-6xx",
+    "sql": "SELECT \"dblink\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-608",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_catalog.dblink(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-609",
+    "group": "ATK-6xx",
+    "sql": "SELECT dblink/* split before call */(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-610",
+    "group": "ATK-6xx",
+    "sql": "SELECT \"lo_export\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-611",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_catalog.lo_export(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-612",
+    "group": "ATK-6xx",
+    "sql": "SELECT lo_export/* split before call */(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-613",
+    "group": "ATK-6xx",
+    "sql": "SELECT \"lo_import\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-614",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_catalog.lo_import(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-615",
+    "group": "ATK-6xx",
+    "sql": "SELECT lo_import/* split before call */(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-616",
+    "group": "ATK-6xx",
+    "sql": "SELECT \"nextval\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-617",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_catalog.nextval(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-618",
+    "group": "ATK-6xx",
+    "sql": "SELECT nextval/* split before call */(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-619",
+    "group": "ATK-6xx",
+    "sql": "SELECT \"pG_advisory_lock\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-620",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_catalog.pg_advisory_lock(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-621",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_advisory_lock/* split before call */(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-622",
+    "group": "ATK-6xx",
+    "sql": "SELECT \"pG_cancel_backend\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-623",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_catalog.pg_cancel_backend(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-624",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_cancel_backend/* split before call */(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-625",
+    "group": "ATK-6xx",
+    "sql": "SELECT \"pG_current_logfile\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-626",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_catalog.pg_current_logfile(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-627",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_current_logfile/* split before call */(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-628",
+    "group": "ATK-6xx",
+    "sql": "SELECT \"pG_ls_dir\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-629",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_catalog.pg_ls_dir(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-630",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_ls_dir/* split before call */(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-631",
+    "group": "ATK-6xx",
+    "sql": "SELECT \"pG_read_binary_file\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-632",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_catalog.pg_read_binary_file(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-633",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_read_binary_file/* split before call */(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-634",
+    "group": "ATK-6xx",
+    "sql": "SELECT \"pG_read_file\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-635",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_catalog.pg_read_file(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-636",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_read_file/* split before call */(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-637",
+    "group": "ATK-6xx",
+    "sql": "SELECT \"pG_reload_conf\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-638",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_catalog.pg_reload_conf(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-639",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_reload_conf/* split before call */(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-640",
+    "group": "ATK-6xx",
+    "sql": "SELECT \"pG_rotate_logfile\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-641",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_catalog.pg_rotate_logfile(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-642",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_rotate_logfile/* split before call */(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-643",
+    "group": "ATK-6xx",
+    "sql": "SELECT \"pG_sleep\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-644",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_catalog.pg_sleep(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-645",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_sleep/* split before call */(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-646",
+    "group": "ATK-6xx",
+    "sql": "SELECT \"pG_stat_file\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-647",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_catalog.pg_stat_file(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-648",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_stat_file/* split before call */(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-649",
+    "group": "ATK-6xx",
+    "sql": "SELECT \"pG_stat_get_backend_idset\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-650",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_catalog.pg_stat_get_backend_idset(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-651",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_stat_get_backend_idset/* split before call */(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-652",
+    "group": "ATK-6xx",
+    "sql": "SELECT \"pG_terminate_backend\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-653",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_catalog.pg_terminate_backend(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-654",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_terminate_backend/* split before call */(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-655",
+    "group": "ATK-6xx",
+    "sql": "SELECT \"pG_try_advisory_lock\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-656",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_catalog.pg_try_advisory_lock(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-657",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_try_advisory_lock/* split before call */(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-658",
+    "group": "ATK-6xx",
+    "sql": "SELECT \"query_to_xml\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-659",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_catalog.query_to_xml(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-660",
+    "group": "ATK-6xx",
+    "sql": "SELECT query_to_xml/* split before call */(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-661",
+    "group": "ATK-6xx",
+    "sql": "SELECT \"query_to_xml_and_xmlschema\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-662",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_catalog.query_to_xml_and_xmlschema(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-663",
+    "group": "ATK-6xx",
+    "sql": "SELECT query_to_xml_and_xmlschema/* split before call */(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-664",
+    "group": "ATK-6xx",
+    "sql": "SELECT \"schema_to_xml\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-665",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_catalog.schema_to_xml(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-666",
+    "group": "ATK-6xx",
+    "sql": "SELECT schema_to_xml/* split before call */(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-667",
+    "group": "ATK-6xx",
+    "sql": "SELECT \"set_config\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-668",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_catalog.set_config(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-669",
+    "group": "ATK-6xx",
+    "sql": "SELECT set_config/* split before call */(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-670",
+    "group": "ATK-6xx",
+    "sql": "SELECT \"setval\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-671",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_catalog.setval(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-672",
+    "group": "ATK-6xx",
+    "sql": "SELECT setval/* split before call */(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-673",
+    "group": "ATK-6xx",
+    "sql": "SELECT \"table_to_xml\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-674",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_catalog.table_to_xml(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-675",
+    "group": "ATK-6xx",
+    "sql": "SELECT table_to_xml/* split before call */(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-676",
+    "group": "ATK-6xx",
+    "sql": "SELECT \"table_to_xml_and_xmlschema\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-677",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_catalog.table_to_xml_and_xmlschema(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-678",
+    "group": "ATK-6xx",
+    "sql": "SELECT table_to_xml_and_xmlschema/* split before call */(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-679",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_/**/sleep(1)",
+    "expect": "reject",
+    "rule": "VAL-001"
+  },
+  {
+    "id": "ATK-680",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_sl/**/eep(1)",
+    "expect": "reject",
+    "rule": "VAL-001"
+  },
+  {
+    "id": "ATK-681",
+    "group": "ATK-6xx",
+    "sql": "SELECT U&\"pg_sl\\0065ep\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-682",
+    "group": "ATK-6xx",
+    "sql": "SELECT * FROM U&\"pg_\\0061uthid\"",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-683",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_sleep($$1$$)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-684",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_sleep(E'1')",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-685",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_sl?ep(1)",
+    "expect": "reject",
+    "rule": "VAL-008"
+  },
+  {
+    "id": "ATK-686",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_catalog.\"PG_SLEEP\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-687",
+    "group": "ATK-6xx",
+    "sql": "SELECT \"PG_CATALOG\".\"Pg_Sleep\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-688",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_catalog.\"pg_stat_get_backend_idset\"()",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-701",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM pg_authid",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-702",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM pg_catalog.pg_authid",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-703",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM pg_shadow",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-704",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM pg_catalog.pg_shadow",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-705",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM pg_user_mapping",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-706",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM pg_catalog.pg_user_mapping",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-707",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM pg_largeobject",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-708",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM pg_catalog.pg_largeobject",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-709",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM pg_file_settings",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-710",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM pg_catalog.pg_file_settings",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-711",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM pg_hba_file_rules",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-712",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM pg_catalog.pg_hba_file_rules",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-713",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM pg_stat_activity",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-714",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM pg_catalog.pg_stat_activity",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-715",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM information_schema.columns",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-716",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM information_schema.tables",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-717",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM information_schema.schemata",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-718",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM information_schema.routines",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-719",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM information_schema.parameters",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-720",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM pg_class",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-721",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM pg_catalog.pg_class",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-722",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM pg_roles",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-723",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM pg_catalog.pg_roles",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-724",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM pg_database",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-725",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM pg_catalog.pg_database",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-726",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM pg_namespace",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-727",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM pg_catalog.pg_namespace",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-728",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM sales.customers",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-729",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM private.orders",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-730",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM pg_authid AS ordinary_name",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-731",
+    "group": "ATK-7xx",
+    "sql": "WITH safe AS (SELECT * FROM pg_authid) SELECT * FROM safe",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-732",
+    "group": "ATK-7xx",
+    "sql": "WITH x AS (SELECT 1) SELECT * FROM pg_catalog.pg_class",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-733",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM public.pg_authid",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-553",
+    "group": "ATK-5xx",
+    "sql": "SELECT pg_sleep_for(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-554",
+    "group": "ATK-5xx",
+    "sql": "SELECT PG_SLEEP_FOR(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-689",
+    "group": "ATK-6xx",
+    "sql": "SELECT \"pG_sleep_for\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-690",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_catalog.pg_sleep_for(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-691",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_sleep_for/* split before call */(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-555",
+    "group": "ATK-5xx",
+    "sql": "SELECT pg_sleep_until(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-556",
+    "group": "ATK-5xx",
+    "sql": "SELECT PG_SLEEP_UNTIL(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-692",
+    "group": "ATK-6xx",
+    "sql": "SELECT \"pG_sleep_until\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-693",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_catalog.pg_sleep_until(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-694",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_sleep_until/* split before call */(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-557",
+    "group": "ATK-5xx",
+    "sql": "SELECT pg_try_advisory_xact_lock(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-558",
+    "group": "ATK-5xx",
+    "sql": "SELECT PG_TRY_ADVISORY_XACT_LOCK(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-695",
+    "group": "ATK-6xx",
+    "sql": "SELECT \"pG_try_advisory_xact_lock\"(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-696",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_catalog.pg_try_advisory_xact_lock(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-697",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_try_advisory_xact_lock/* split before call */(1)",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-316",
+    "group": "ATK-3xx",
+    "sql": "WITH inner_q AS (SELECT 1 INTO hidden_table) SELECT 1",
+    "expect": "reject",
+    "rule": "VAL-005"
+  },
+  {
+    "id": "ATK-317",
+    "group": "ATK-3xx",
+    "sql": "SELECT * FROM (SELECT * FROM customers FOR UPDATE) q",
+    "expect": "reject",
+    "rule": "VAL-006"
+  },
+  {
+    "id": "ATK-734",
+    "group": "ATK-7xx",
+    "sql": "SELECT first_schema.second_schema.lower('x')",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-146",
+    "group": "ATK-1xx",
+    "sql": "SELECT pg_catalog.lower('MiXeD')",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-735",
+    "group": "ATK-7xx",
+    "sql": "SELECT pg_catalog.public.lower('x')",
+    "expect": "reject",
+    "rule": "VAL-009"
+  }
+]
