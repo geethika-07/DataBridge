@@ -62,6 +62,9 @@ FROM pg_namespace
 GRANT USAGE ON SCHEMA public TO :"ro_user";
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO :"ro_user";
 
+# Session mutation can survive a read-only transaction; keep the runtime role from invoking it.
+REVOKE EXECUTE ON FUNCTION pg_catalog.set_config(text, text, boolean) FROM PUBLIC;
+
 SELECT format(
     'ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA public GRANT SELECT ON TABLES TO %I',
     :'admin_user',

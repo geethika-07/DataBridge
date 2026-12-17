@@ -16,6 +16,7 @@ from databridge.database.engine import (
     verify_role_safety,
 )
 from databridge.database.event_loop import configure_event_loop_policy
+from databridge.tools.query_tools import register_query_tools
 from databridge.tools.schema_tools import AppState, register_schema_tools
 
 logger = logging.getLogger(__name__)
@@ -57,6 +58,7 @@ def create_server() -> FastMCP[AppState]:
         log_level="INFO",
     )
     register_schema_tools(server)
+    register_query_tools(server)
     return server
 
 

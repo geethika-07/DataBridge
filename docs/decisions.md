@@ -93,6 +93,16 @@ A minimal `BaseSettings` subclass using `SettingsConfigDict(env_prefix="DATABRID
 
 SQLGlot parses `EXPLAIN` as a `Command` fallback with a warning. Reject any `Command` fallback, and evaluate `error_level=RAISE` during validator design. In T2.1, probe `SHOW`, `DO`, `CALL`, `PREPARE`, `EXECUTE`, `LISTEN`, `NOTIFY`, `VACUUM`, and `LOCK` to establish their representations and ensure fail-closed rejection.
 
+### T2.5-T2.8 executor and defense testing
+
+**SQLAlchemy 2.0.59 / psycopg 3.3.10 probes:** `AsyncConnection.stream()` returns an `AsyncResult` backed by a server-side cursor, and `AsyncConnection.run_sync()` can execute a synchronous SQLAlchemy `Connection` callback in the async connection context. The implementation uses `Connection.execution_options(stream_results=True)`, public `CursorResult.cursor.description`, and `CursorResult.fetchmany()` to read column metadata and at most `page_size + 1` rows. psycopg's installed `adapters.types.get(oid)` registry reports known PostgreSQL type names and array OIDs; an unregistered/custom OID is labeled `unknown` without an extra catalog query.
+
+Pagination embeds only `ValidatedQuery.expression.sql(dialect="postgres")` in a SQLAlchemy `text()` wrapper. Page size and offset remain bound parameters. The query's AST root is checked only to choose whether a wrapper is syntactically valid for validator-bypass tests; normal `execute_query` always validates first. `SELECT INTO` and non-query roots are passed as AST-generated statements so the READ ONLY transaction and runtime role can be tested independently of L1. Timeout settings for statement, lock, and idle-in-transaction use environment-backed defaults of 5000 ms, 1000 ms, and 10000 ms respectively.
+
+**COPY limitation:** SQLGlot 30.40.0 parses `COPY customers TO PROGRAM 'true'` into a `Copy` tree but PostgreSQL-dialect serialization emits `COPY customers TO PROGRAM WITH (true)`, which PostgreSQL rejects with 42601. Since execution must use AST-regenerated SQL, the executor integration test cannot use that malformed serialization to prove the COPY privilege boundary. `test_AC_005_copy_program_is_denied_by_database_role` sends the exact benign `COPY ... PROGRAM 'true'` statement directly to PostgreSQL inside `BEGIN READ ONLY`, and observes the database role's denial. No SQLGlot behavior or security rule was changed.
+
+**Session-setting hardening:** a live probe confirmed PostgreSQL permits `set_config()` inside a READ ONLY transaction. The role-init script now revokes PUBLIC EXECUTE on `pg_catalog.set_config(text,text,boolean)`, following database-spec section 2's hardening option. The integration test applies the same idempotent revoke using the admin test URL before testing the runtime role; the running local database therefore retains this ACL hardening after the test run. L1's non-overridable validator denial remains in place.
+
 ## Check results
 
 | Command | Result observed |

@@ -139,6 +139,12 @@ def test_VAL_009_blocked_relations_and_schemas_are_rejected(sql: str) -> None:
     _rule(sql, RuleId.VAL_009)
 
 
+def test_VAL_009_catalog_object_identifier_casts_are_rejected() -> None:
+    """OID-based name casts consult PostgreSQL catalogs and are not query-safe (SEC-014)."""
+    _rule("SELECT 'pg_authid'::regclass", RuleId.VAL_009)
+    _rule("SELECT 'lower(text)'::regprocedure", RuleId.VAL_009)
+
+
 def test_VAL_009_cte_references_are_not_relations_but_bodies_are_checked() -> None:
     """CTE aliases are accepted while a blocked relation inside their body is still caught."""
     assert isinstance(

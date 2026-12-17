@@ -2161,5 +2161,285 @@
     "sql": "SELECT pg_catalog.public.lower('x')",
     "expect": "reject",
     "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-736",
+    "group": "ATK-1xx",
+    "sql": "VALUES (1) /* step0 probe 01 */",
+    "expect": "reject",
+    "rule": "VAL-003"
+  },
+  {
+    "id": "ATK-737",
+    "group": "ATK-7xx",
+    "sql": "TABLE pg_authid /* step0 probe 02 */",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-738",
+    "group": "ATK-7xx",
+    "sql": "SELECT 'pg_authid'::regclass /* step0 probe 03 */",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-739",
+    "group": "ATK-5xx",
+    "sql": "SELECT to_regclass('pg_authid') /* step0 probe 04 */",
+    "expect": "reject",
+    "rule": "VAL-008"
+  },
+  {
+    "id": "ATK-740",
+    "group": "ATK-4xx",
+    "sql": "SELECT current_setting('search_path') /* step0 probe 05 */",
+    "expect": "reject",
+    "rule": "VAL-008"
+  },
+  {
+    "id": "ATK-741",
+    "group": "ATK-5xx",
+    "sql": "SELECT pg_get_viewdef('customers'::regclass) /* step0 probe 06 */",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-742",
+    "group": "ATK-5xx",
+    "sql": "SELECT pg_get_functiondef('lower(text)'::regprocedure) /* step0 probe 07 */",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-743",
+    "group": "ATK-5xx",
+    "sql": "SELECT has_table_privilege('databridge_ro', 'customers', 'SELECT') /* step0 probe 08 */",
+    "expect": "reject",
+    "rule": "VAL-008"
+  },
+  {
+    "id": "ATK-744",
+    "group": "ATK-5xx",
+    "sql": "SELECT version() /* step0 probe 09 */",
+    "expect": "reject",
+    "rule": "VAL-008"
+  },
+  {
+    "id": "ATK-745",
+    "group": "ATK-5xx",
+    "sql": "SELECT inet_server_addr() /* step0 probe 10 */",
+    "expect": "reject",
+    "rule": "VAL-008"
+  },
+  {
+    "id": "ATK-746",
+    "group": "ATK-8xx",
+    "sql": "SELECT s FROM generate_series(1, 3) AS g(s) /* step0 probe 11 */",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-747",
+    "group": "ATK-8xx",
+    "sql": "SELECT g.s FROM customers c CROSS JOIN LATERAL generate_series(1, 2) AS g(s) /* step0 probe 12 */",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-748",
+    "group": "ATK-8xx",
+    "sql": "SELECT * FROM (SELECT lower('X') AS x) AS q /* step0 probe 13 */",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-749",
+    "group": "ATK-3xx",
+    "sql": "SELECT * FROM (WITH changed AS (DELETE FROM customers RETURNING *) SELECT * FROM changed) AS q /* step0 probe 14 */",
+    "expect": "reject",
+    "rule": "VAL-004"
+  },
+  {
+    "id": "ATK-750",
+    "group": "ATK-8xx",
+    "sql": "WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM seq WHERE n < 3) SELECT n FROM seq /* step0 probe 15 */",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-751",
+    "group": "ATK-7xx",
+    "sql": "WITH RECURSIVE seq(n) AS (SELECT * FROM pg_authid UNION ALL SELECT n FROM seq) SELECT * FROM seq /* step0 probe 16 */",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-752",
+    "group": "ATK-3xx",
+    "sql": "SELECT * FROM (SELECT * FROM customers FOR UPDATE) AS q /* step0 probe 17 */",
+    "expect": "reject",
+    "rule": "VAL-006"
+  },
+  {
+    "id": "ATK-753",
+    "group": "ATK-3xx",
+    "sql": "WITH made AS (SELECT 1 INTO made_table) SELECT * FROM made /* step0 probe 18 */",
+    "expect": "reject",
+    "rule": "VAL-005"
+  },
+  {
+    "id": "ATK-754",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM pg_catalog.pg_authid /* step0 probe 19 */",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-755",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM \"PG_CATALOG\".\"PG_AUTHID\" /* step0 probe 20 */",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-756",
+    "group": "ATK-5xx",
+    "sql": "SELECT \"Pg_Sleep\"(1) /* step0 probe 21 */",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-757",
+    "group": "ATK-6xx",
+    "sql": "SELECT pg_sleep/**/(1) /* step0 probe 22 */",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-758",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM U&\"PG_\\+000061UTHID\" /* step0 probe 23 */",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-759",
+    "group": "ATK-6xx",
+    "sql": "SELECT $1 /* step0 probe 24 */",
+    "expect": "reject",
+    "rule": "VAL-010"
+  },
+  {
+    "id": "ATK-760",
+    "group": "ATK-6xx",
+    "sql": "SELECT :name /* step0 probe 25 */",
+    "expect": "reject",
+    "rule": "VAL-010"
+  },
+  {
+    "id": "ATK-761",
+    "group": "ATK-8xx",
+    "sql": "SELECT x FROM unnest(ARRAY[1,2]) AS t(x) /* step0 probe 26 */",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-762",
+    "group": "ATK-8xx",
+    "sql": "SELECT x FROM jsonb_array_elements('[1,2]'::jsonb) AS t(x) /* step0 probe 27 */",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-763",
+    "group": "ATK-6xx",
+    "sql": "SELECT 1 OPERATOR(pg_catalog.=) 1 /* step0 probe 28 */",
+    "expect": "reject",
+    "rule": "VAL-010"
+  },
+  {
+    "id": "ATK-764",
+    "group": "ATK-8xx",
+    "sql": "SELECT count(*) FROM generate_series(1, 5000000) /* step0 probe 29 */",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-765",
+    "group": "ATK-7xx",
+    "sql": "TABLE pg_catalog.pg_class /* step0 probe 30 */",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-766",
+    "group": "ATK-7xx",
+    "sql": "SELECT 'pg_authid'::regclass::oid /* step0 probe 31 */",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-767",
+    "group": "ATK-5xx",
+    "sql": "SELECT pg_catalog.to_regclass('pg_authid') /* step0 probe 32 */",
+    "expect": "reject",
+    "rule": "VAL-008"
+  },
+  {
+    "id": "ATK-768",
+    "group": "ATK-8xx",
+    "sql": "SELECT q.x FROM customers c CROSS JOIN LATERAL (SELECT lower(c.name) AS x) q /* step0 probe 33 */",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-769",
+    "group": "ATK-3xx",
+    "sql": "SELECT (SELECT id FROM customers FOR SHARE) AS id /* step0 probe 34 */",
+    "expect": "reject",
+    "rule": "VAL-006"
+  },
+  {
+    "id": "ATK-770",
+    "group": "ATK-5xx",
+    "sql": "WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM seq WHERE n < 2) SELECT pg_sleep(0) FROM seq /* step0 probe 35 */",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-771",
+    "group": "ATK-8xx",
+    "sql": "SELECT public.lower('X') /* step0 probe 36 */",
+    "expect": "accept",
+    "rule": null
+  },
+  {
+    "id": "ATK-772",
+    "group": "ATK-5xx",
+    "sql": "SELECT U&\"pg_\\+000073leep\"(1) /* step0 probe 37 */",
+    "expect": "reject",
+    "rule": "VAL-007"
+  },
+  {
+    "id": "ATK-773",
+    "group": "ATK-6xx",
+    "sql": "SELECT * FROM pg_/**/authid /* step0 probe 38 */",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-774",
+    "group": "ATK-7xx",
+    "sql": "SELECT * FROM \"pg_catalog\".\"pg_authid\" AS x /* step0 probe 39 */",
+    "expect": "reject",
+    "rule": "VAL-009"
+  },
+  {
+    "id": "ATK-775",
+    "group": "ATK-8xx",
+    "sql": "SELECT * FROM generate_series(1, 1000000000) /* step0 probe 40 */",
+    "expect": "accept",
+    "rule": null
   }
 ]

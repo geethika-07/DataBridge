@@ -70,6 +70,8 @@ class Settings(BaseSettings):
     database_url: SecretStr
     allowed_schemas: Annotated[list[str], NoDecode] = ["public"]
     statement_timeout_ms: int = Field(default=5000, ge=100, le=60000)
+    lock_timeout_ms: int = Field(default=1000, ge=1, le=60000)
+    idle_in_transaction_session_timeout_ms: int = Field(default=10000, ge=100, le=60000)
     max_page_size: int = Field(default=500, ge=1, le=5000)
     default_page_size: int = Field(default=50, ge=1)
     max_response_bytes: int = Field(default=100000, ge=1000, le=1000000)

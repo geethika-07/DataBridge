@@ -16,6 +16,8 @@ _ENV_KEYS = (
     "DATABASE_URL",
     "ALLOWED_SCHEMAS",
     "STATEMENT_TIMEOUT_MS",
+    "LOCK_TIMEOUT_MS",
+    "IDLE_IN_TRANSACTION_SESSION_TIMEOUT_MS",
     "DEFAULT_PAGE_SIZE",
     "MAX_PAGE_SIZE",
     "MAX_RESPONSE_BYTES",
@@ -80,6 +82,8 @@ def test_FR_009_defaults_match_env_example(monkeypatch: pytest.MonkeyPatch) -> N
     assert settings.database_url.get_secret_value() == _DATABASE_URL
     assert settings.allowed_schemas == ["public"]
     assert settings.statement_timeout_ms == 5000
+    assert settings.lock_timeout_ms == 1000
+    assert settings.idle_in_transaction_session_timeout_ms == 10000
     assert settings.default_page_size == 50
     assert settings.max_page_size == 500
     assert settings.max_response_bytes == 100000
@@ -94,6 +98,8 @@ def test_FR_009_environment_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
     set_database_url(monkeypatch)
     monkeypatch.setenv("DATABRIDGE_ALLOWED_SCHEMAS", " public, sales ")
     monkeypatch.setenv("DATABRIDGE_STATEMENT_TIMEOUT_MS", "6000")
+    monkeypatch.setenv("DATABRIDGE_LOCK_TIMEOUT_MS", "1200")
+    monkeypatch.setenv("DATABRIDGE_IDLE_IN_TRANSACTION_SESSION_TIMEOUT_MS", "12000")
     monkeypatch.setenv("DATABRIDGE_MAX_PAGE_SIZE", "1000")
     monkeypatch.setenv("DATABRIDGE_DEFAULT_PAGE_SIZE", "800")
     monkeypatch.setenv("DATABRIDGE_MAX_RESPONSE_BYTES", "200000")
@@ -106,6 +112,8 @@ def test_FR_009_environment_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
 
     assert settings.allowed_schemas == ["public", "sales"]
     assert settings.statement_timeout_ms == 6000
+    assert settings.lock_timeout_ms == 1200
+    assert settings.idle_in_transaction_session_timeout_ms == 12000
     assert settings.default_page_size == 800
     assert settings.max_page_size == 1000
     assert settings.max_response_bytes == 200000

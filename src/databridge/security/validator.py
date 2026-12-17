@@ -199,6 +199,8 @@ def _validate_tree(root: exp.Expression, policy: SecurityPolicy) -> RuleId | Non
             if violation is not None:
                 return violation
         node_type = type(node).__name__
+        if node_type == "ObjectIdentifier":
+            return RuleId.VAL_009
         if node_type not in policy.node_type_allowlist:
             return RuleId.VAL_010
     return None

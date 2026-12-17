@@ -46,6 +46,7 @@ def test_ATK_001_corpus_has_unique_ids_and_required_verdict_counts() -> None:
         "ATK-5xx",
         "ATK-6xx",
         "ATK-7xx",
+        "ATK-8xx",
     }
 
 

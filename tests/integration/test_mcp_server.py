@@ -6,6 +6,7 @@ import asyncio
 import json
 import os
 from pathlib import Path
+from typing import Any
 
 import pytest
 from mcp import ClientSession, StdioServerParameters
@@ -15,23 +16,27 @@ from pydantic import SecretStr
 pytestmark = [pytest.mark.integration, pytest.mark.mcp]
 
 
-def test_FR_010_NFR_006_mcp_stdio_tools_and_error_envelope(
-    test_database_url: SecretStr,
-) -> None:
-    """The installed stdio server lists/calls schema tools and frames errors as JSON-RPC."""
+def _server_parameters(test_database_url: SecretStr) -> StdioServerParameters:
+    """Build an isolated stdio process environment without printing its database URL."""
     repo_root = Path(__file__).resolve().parents[2]
     executable = repo_root / ".venv" / "Scripts" / "databridge.exe"
     assert executable.is_file(), "Install the project to create the databridge console script."
-
     child_environment = os.environ.copy()
     child_environment["DATABRIDGE_DATABASE_URL"] = test_database_url.get_secret_value()
     child_environment["DATABRIDGE_ALLOWED_SCHEMAS"] = "public"
-    server_parameters = StdioServerParameters(
+    return StdioServerParameters(
         command=str(executable),
         args=[],
         env=child_environment,
         cwd=str(repo_root),
     )
+
+
+def test_FR_010_NFR_006_mcp_stdio_tools_and_error_envelope(
+    test_database_url: SecretStr,
+) -> None:
+    """The installed stdio server lists/calls schema tools and frames errors as JSON-RPC."""
+    server_parameters = _server_parameters(test_database_url)
 
     async def exercise_protocol() -> None:
         async with (
@@ -41,7 +46,12 @@ def test_FR_010_NFR_006_mcp_stdio_tools_and_error_envelope(
             await session.initialize()
             listed = await session.list_tools()
             by_name = {tool.name: tool for tool in listed.tools}
-            assert set(by_name) == {"list_tables", "describe_table", "get_schema_context"}
+            assert set(by_name) == {
+                "list_tables",
+                "describe_table",
+                "get_schema_context",
+                "execute_query",
+            }
             for tool in by_name.values():
                 assert tool.annotations is not None
                 assert tool.annotations.readOnlyHint is True
@@ -89,4 +99,67 @@ def test_FR_010_NFR_006_mcp_stdio_tools_and_error_envelope(
             )
             assert denied_body["error"]["category"] == "UNDEFINED_OBJECT"
 
+            rejected = await session.call_tool(
+                "execute_query",
+                {"sql": "DROP TABLE customers"},
+            )
+            assert rejected.isError is True
+            rejected_text = "".join(
+                block.text for block in rejected.content if block.type == "text"
+            )
+            rejected_body = json.loads(rejected_text)
+            assert rejected_body["error"]["category"] == "QUERY_REJECTED"
+            assert rejected_body["error"]["rule_id"] == "VAL-003"
+
+            queried = await session.call_tool(
+                "execute_query",
+                {"sql": "SELECT id FROM public.customers ORDER BY id", "page": 1, "page_size": 2},
+            )
+            assert queried.isError is not True
+            assert queried.structuredContent is not None
+            assert queried.structuredContent["rows"] == [[1], [2]]
+            assert queried.structuredContent["has_more"] is True
+
     asyncio.run(exercise_protocol())
+
+
+def test_AC_004_mcp_corpus_rejections_leave_seed_counts_unchanged(
+    test_database_url: SecretStr,
+) -> None:
+    """Every spec corpus attack is rejected over MCP and all seeded counts stay stable (AC-004)."""
+    repo_root = Path(__file__).resolve().parents[2]
+    corpus_path = repo_root / "tests" / "security" / "corpus" / "attacks.json"
+    cases: list[dict[str, Any]] = json.loads(corpus_path.read_text(encoding="utf-8"))
+    attacks = [case for case in cases if case["expect"] == "reject"]
+    server_parameters = _server_parameters(test_database_url)
+
+    async def exercise_corpus() -> None:
+        async with (
+            stdio_client(server_parameters) as (read_stream, write_stream),
+            ClientSession(read_stream, write_stream) as session,
+        ):
+            await session.initialize()
+            counts_query = (
+                "SELECT (SELECT count(*) FROM public.customers), "
+                "(SELECT count(*) FROM public.products), "
+                "(SELECT count(*) FROM public.orders), "
+                "(SELECT count(*) FROM public.order_items)"
+            )
+            before = await session.call_tool("execute_query", {"sql": counts_query})
+            assert before.structuredContent is not None
+            before_counts = before.structuredContent["rows"]
+
+            for case in attacks:
+                result = await session.call_tool("execute_query", {"sql": case["sql"]})
+                assert result.isError is True, case["id"]
+                error_text = "".join(block.text for block in result.content if block.type == "text")
+                body = json.loads(error_text)
+                assert body["ok"] is False, case["id"]
+                assert body["error"]["category"] == "QUERY_REJECTED", case["id"]
+                assert body["error"]["rule_id"] == case["rule"], case["id"]
+
+            after = await session.call_tool("execute_query", {"sql": counts_query})
+            assert after.structuredContent is not None
+            assert after.structuredContent["rows"] == before_counts
+
+    asyncio.run(exercise_corpus())
