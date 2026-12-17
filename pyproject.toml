@@ -76,6 +76,7 @@ markers = [
 [tool.coverage.run]
 source = ["src/databridge"]
 branch = true
+parallel = true
 
 [tool.coverage.report]
 show_missing = true

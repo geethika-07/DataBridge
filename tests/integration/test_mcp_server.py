@@ -16,14 +16,22 @@ from pydantic import SecretStr
 pytestmark = [pytest.mark.integration, pytest.mark.mcp]
 
 
-def _server_parameters(test_database_url: SecretStr) -> StdioServerParameters:
+def _server_parameters(
+    test_database_url: SecretStr, audit_log_path: Path | None = None
+) -> StdioServerParameters:
     """Build an isolated stdio process environment without printing its database URL."""
     repo_root = Path(__file__).resolve().parents[2]
-    executable = repo_root / ".venv" / "Scripts" / "databridge.exe"
+    executable = (
+        repo_root / ".venv" / "Scripts" / "databridge.exe"
+        if os.name == "nt"
+        else repo_root / ".venv" / "bin" / "databridge"
+    )
     assert executable.is_file(), "Install the project to create the databridge console script."
     child_environment = os.environ.copy()
     child_environment["DATABRIDGE_DATABASE_URL"] = test_database_url.get_secret_value()
     child_environment["DATABRIDGE_ALLOWED_SCHEMAS"] = "public"
+    if audit_log_path is not None:
+        child_environment["DATABRIDGE_AUDIT_LOG_PATH"] = str(audit_log_path)
     return StdioServerParameters(
         command=str(executable),
         args=[],
@@ -34,9 +42,11 @@ def _server_parameters(test_database_url: SecretStr) -> StdioServerParameters:
 
 def test_FR_010_NFR_006_mcp_stdio_tools_and_error_envelope(
     test_database_url: SecretStr,
+    tmp_path: Path,
 ) -> None:
     """The installed stdio server lists/calls schema tools and frames errors as JSON-RPC."""
-    server_parameters = _server_parameters(test_database_url)
+    audit_path = tmp_path / "logs" / "protocol-audit.jsonl"
+    server_parameters = _server_parameters(test_database_url, audit_path)
 
     async def exercise_protocol() -> None:
         async with (
@@ -130,6 +140,29 @@ def test_FR_010_NFR_006_mcp_stdio_tools_and_error_envelope(
             assert "summary" in explained.structuredContent
 
     asyncio.run(exercise_protocol())
+    audit_records = [
+        json.loads(line) for line in audit_path.read_text(encoding="utf-8").splitlines()
+    ]
+    query_records = [
+        record for record in audit_records if record["tool"] in {"execute_query", "explain_query"}
+    ]
+    assert {record["tool"] for record in query_records} == {"execute_query", "explain_query"}
+    assert {record["status"] for record in query_records} >= {"success", "rejected"}
+    assert all(
+        {
+            "timestamp",
+            "tool",
+            "query",
+            "status",
+            "category",
+            "rule_id",
+            "duration_ms",
+            "row_count",
+            "correlation_id",
+        }
+        <= record.keys()
+        for record in query_records
+    )
 
 
 def test_AC_004_mcp_corpus_rejections_leave_seed_counts_unchanged(

@@ -33,12 +33,18 @@
 5. In Claude, open the tools list for DataBridge and perform this manual smoke
    checklist:
 
-   - Confirm `list_tables`, `describe_table`, and `get_schema_context` appear.
+   - Confirm `list_tables`, `describe_table`, `get_schema_context`,
+     `execute_query`, and `explain_query` appear.
    - Call `list_tables` and confirm it lists the seeded `public` tables.
    - Call `describe_table` with `orders` and confirm it returns columns and keys.
    - Call `get_schema_context` and confirm it includes table columns and relationships.
    - Call `describe_table` with a misspelled table name and confirm a structured
      `UNDEFINED_OBJECT` error suggests `customers`.
+   - Call `explain_query` with a simple SELECT and confirm the result says
+     `analyze: false`.
+
+For the complete scripted demo, including a direct `DROP TABLE` tool call that
+must be rejected, see [demo-script.md](demo-script.md).
 
 The automated protocol test covers the same handshake and tool calls through
 the MCP SDK. The Claude Desktop checklist still needs to be completed manually

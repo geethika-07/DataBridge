@@ -11,9 +11,9 @@ WORKDIR /app
 # Run as an unprivileged user.
 RUN useradd --create-home --uid 10001 databridge
 
-COPY pyproject.toml README.md ./
+COPY pyproject.toml README.md constraints.txt ./
 COPY src ./src
-RUN pip install .
+RUN pip install --constraint constraints.txt .
 
 USER databridge
 
