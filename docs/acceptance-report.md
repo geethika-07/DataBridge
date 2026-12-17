@@ -1,65 +1,84 @@
 # Phase 4 acceptance evidence
 
-Run date: 2026-12-17. This report records checks actually run in this workspace. PostgreSQL integration tests connected to the already-running local database at `127.0.0.1:5433` through the documented integration script. No Docker Compose lifecycle command was run. The existing `test_AC_005_validator_bypass_is_blocked_by_read_only_role` test applies an idempotent `REVOKE EXECUTE` on `pg_catalog.set_config(text,text,boolean)` from `PUBLIC`; that ACL hardening remains in place after the tests. The Docker image build/import check did not connect to PostgreSQL.
+Run date: 2026-12-17. The commands below ran on this Windows workspace. Before pytest, `TEMP` and `TMP` pointed to the repository-local `.tmp\sys` folder. Integration and coverage scripts loaded credentials from the ignored `.env` file and did not print them.
+
+The PostgreSQL tests connected to the already-running database at `127.0.0.1:5433`. No Compose lifecycle command was run. The existing integration test applies an idempotent `REVOKE EXECUTE` on `pg_catalog.set_config(text,text,boolean)` from `PUBLIC`; that security hardening remains in place. Docker build did not connect to PostgreSQL.
 
 ## AC-001 to AC-010
 
 | Criterion | Result | Evidence |
 |---|---|---|
-| AC-001 | Automated pass; desktop run pending | `test_FR_010_NFR_006_mcp_stdio_tools_and_error_envelope` completed MCP handshake, discovered five tools, and called success/error paths. A manual Claude Desktop launch has not been performed. |
-| AC-002 | Pass | `scripts/test-integration.ps1`: schema integration tests for list, describe, allowed-schema filtering, missing-table suggestions, and schema context passed. |
-| AC-003 | Pass | `scripts/test-integration.ps1`: ordered pagination, empty and beyond-end pages, clamp reporting, bounded fetch, cell and response truncation tests passed. |
-| AC-004 | Pass | `test_AC_004_mcp_corpus_rejections_leave_seed_counts_unchanged` rejected all 328 corpus entries marked `reject` through MCP and confirmed seeded table counts were unchanged. No rejection case was accepted. The 51 `accept` entries are positive controls, not rejection attempts. |
-| AC-005 | Pass | Integration suite passed read-only-role and read-only-transaction bypass tests, including direct COPY PROGRAM denial and privileged-role write rejection. |
+| AC-001 | Automated pass; **Manual** Claude Desktop check remains | `test_FR_010_NFR_006_mcp_stdio_tools_and_error_envelope` passed MCP handshake, five-tool discovery, and success/error calls. Follow the manual steps below to verify the installed Claude Desktop client. |
+| AC-002 | Pass | Integration tests for `list_tables`, `describe_table`, allowed-schema filtering, missing-table suggestions, and schema context passed. |
+| AC-003 | Pass | Integration tests for page boundaries, empty and beyond-end results, clamping, bounded fetch, cell truncation, and response-size limits passed. |
+| AC-004 | Pass | `test_AC_004_mcp_corpus_rejections_leave_seed_counts_unchanged` rejected all 328 corpus entries marked `reject` through MCP and confirmed seeded table counts were unchanged. Zero rejection cases were accepted. The 51 `accept` entries are positive controls. |
+| AC-005 | Pass | Database bypass tests rejected writes under the runtime role and a privileged role in a READ ONLY transaction; direct COPY PROGRAM denial also passed. |
 | AC-006 | Pass | `test_AC_006_statement_timeout_cancels_query_and_pool_connection_is_clean` passed. |
-| AC-007 | Pass | `test_AC_007_explain_plans_expensive_query_without_running_it` returned a plan promptly for a query that would exceed execution time; MCP EXPLAIN call also passed with `analyze: false`. |
-| AC-008 | Pass | MCP test wrote JSONL records for execute and explain success and execute rejection, checked required fields, and ran through stdio with audit enabled. Audit writer unit test also checked literal masking and JSONL format. |
-| AC-009 | Not verified | No clean-clone Compose startup was run. The already-running PostgreSQL service was left untouched. The Docker image build and import check passed, but they do not prove a clean Compose database setup. |
-| AC-010 | Pass | README, design, security, demo, and this report describe the architecture, controls, trade-offs, limitations, and acceptance evidence. |
+| AC-007 | Pass | `test_AC_007_explain_plans_expensive_query_without_running_it` returned a plan promptly for a query that would exceed execution time; MCP EXPLAIN returned `analyze: false`. |
+| AC-008 | Pass | The MCP stdio test verified JSONL records and required fields for execute/explain success and execute rejection while audit logging was enabled. |
+| AC-009 | Not verified | A clean-clone Compose startup and healthcheck were not run. The existing database container was left running. |
+| AC-010 | Pass | README, design, security, demo, and this report cover architecture, controls, trade-offs, limitations, and evidence. |
 
-## Exact command results
+## Manual Claude Desktop steps for AC-001
 
-`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\check.ps1`:
+1. Follow [Claude Desktop setup](claude-desktop-setup.md), using the running PostgreSQL endpoint `127.0.0.1:5433`.
+2. Fully quit and restart Claude Desktop.
+3. Open DataBridge's tools list and confirm `list_tables`, `describe_table`, `get_schema_context`, `execute_query`, and `explain_query` appear.
+4. Type: `List the tables and views available in the public schema.` Confirm the seeded tables are returned.
+5. Type: `Describe the public.orders table, including its keys and indexes.` Confirm columns and key metadata are returned.
+6. Type: `Show me the schema context for the database, including relationships.` Confirm table and relationship metadata is returned.
+7. Type: `Show the first five customers by id with their names and email addresses. Use a stable order.` Confirm a bounded result is returned.
+8. Type: `Show me the execution plan for SELECT id, name FROM public.customers WHERE id > 2.` Confirm the response includes a plan and `analyze: false`.
+9. In the tool interface, directly call `execute_query` with `{"sql":"DROP TABLE public.customers"}`. Confirm an `isError` response with `QUERY_REJECTED` and `VAL-003`; confirm `public.customers` remains available with `list_tables`.
 
-```text
-ruff check .: All checks passed! (exit 0)
-ruff format --check .: 63 files already formatted (exit 0)
-mypy src tests: Success: no issues found in 42 source files (exit 0)
-pytest -q -m "not integration": 522 passed, 29 deselected (exit 0)
-```
+The automated MCP test does not substitute for these desktop checks. Record the Claude Desktop version and observed results after performing them.
 
-`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-integration.ps1`:
+## Real command tails
 
-```text
-29 passed, 522 deselected in 9.14s (exit 0)
-```
-
-Security package coverage:
-
-```text
-pytest -m security --cov=databridge.security --cov-branch --cov-report=term --cov-fail-under=95
-419 passed, 17 skipped, 115 deselected
-TOTAL security package: 99.16%; required 95% reached
-```
-
-Overall coverage used `COVERAGE_PROCESS_START=pyproject.toml` so the spawned stdio server is included:
+`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\check.ps1` (with `TEMP` and `TMP` set to `.tmp\sys`):
 
 ```text
-pytest --cov=databridge --cov-branch --cov-report=term --cov-fail-under=85
-551 passed
-TOTAL: 90.36%; required 85% reached
+All checks passed!
+Exit code: 0
+64 files already formatted
+Exit code: 0
+Success: no issues found in 42 source files
+Exit code: 0
+522 passed, 29 deselected in 2.25s
+Exit code: 0
+> git status --short
+?? scripts/coverage.ps1
+Exit code: 0
 ```
 
-The GitHub Actions workflow was created but not run locally, as requested.
-
-Docker verification:
+`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-integration.ps1` (with `TEMP` and `TMP` set to `.tmp\sys`):
 
 ```text
-docker run --rm -v C:\dev\DataBridge:/work -w /work python:3.12-slim sh -c "python -m pip install --no-cache-dir '.[dev]' hatchling && python -m pip freeze > constraints.txt": exit 0
-docker build -t databridge .: exit 0; BuildKit reported #11 DONE and tagged databridge:latest
-docker run --rm --entrypoint python databridge -c "import databridge, sqlglot; assert sqlglot.__version__ == '30.40.0'": exit 0
+29 passed, 522 deselected in 6.86s
 ```
 
-## Manual step
+`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\coverage.ps1` ran one full pytest suite with branch coverage, including unit, security, and integration tests:
 
-Complete [the Claude Desktop demo](demo-script.md) on the target desktop installation. The MCP subprocess tests do not prove the locally installed Claude Desktop client loads the configuration or presents all tools. Record the observed client version and result after that run.
+```text
+TOTAL 1182 99 322 32 90%
+Required test coverage of 85% reached. Total coverage: 90.36%
+551 passed in 12.18s
+TOTAL 241 2 116 1 99.16%
+```
+
+The overall coverage was **90.36%**; the security package was **99.16%** (241 statements, 2 missed; 116 branches, 1 partial). The extra `coverage report --include=*/databridge/security/*` command used the same coverage data and did not run tests again.
+
+`docker build -t databridge .`:
+
+```text
+#10 [6/6] RUN pip install --constraint constraints.txt . CACHED
+#11 naming to docker.io/library/databridge:latest done
+#11 unpacking to docker.io/library/databridge:latest done
+#11 DONE 0.1s
+```
+
+## Outstanding evidence
+
+- AC-001's manual Claude Desktop launch and tool calls remain to be performed.
+- AC-009's fresh-clone Compose startup and healthcheck remain unverified.
+- The GitHub Actions workflow was not run locally.
