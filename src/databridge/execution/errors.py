@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator
 
 from sqlalchemy.exc import InterfaceError as SQLAlchemyInterfaceError
@@ -91,6 +92,18 @@ def map_database_error(error: BaseException) -> ErrorEnvelope:
     message = _SAFE_MESSAGES[category]
     if sqlstate == "25006":
         message = "PostgreSQL rejected the operation because the transaction is read only."
-    if category is ErrorCategory.INTERNAL_ERROR:
-        return ErrorEnvelope(error=ErrorDetails(category=category, message=message))
-    return ErrorEnvelope(error=ErrorDetails(category=category, message=message, sqlstate=sqlstate))
+    details = ErrorDetails(category=category, message=message, sqlstate=sqlstate)
+    if category is ErrorCategory.UNDEFINED_OBJECT:
+        primary = next(
+            (
+                getattr(getattr(item, "diag", None), "message_primary", "")
+                for item in _exception_chain(error)
+                if getattr(getattr(item, "diag", None), "message_primary", None)
+            ),
+            "",
+        )
+        missing = re.search(r'(?:column|relation) "([^"]+)" does not exist', primary)
+        if missing:
+            details.context = {"object_type": "column" if "column" in primary else "table"}
+            details.hint = f"Check the name {missing.group(1)!r} against allowed schema metadata."
+    return ErrorEnvelope(error=details)

@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import json
 import logging
+from time import perf_counter
 from typing import Any, cast
 
 from mcp.server.fastmcp import Context, FastMCP
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
 from pydantic import ValidationError
 
+from databridge.audit import write_query_audit
 from databridge.execution.errors import map_database_error
-from databridge.execution.executor import execute_validated_query
+from databridge.execution.executor import execute_validated_query, explain_validated_query
 from databridge.execution.results import ResponseBudgetError
 from databridge.schemas.errors import ErrorCategory, ErrorDetails, ErrorEnvelope
 from databridge.schemas.query import ExecuteQueryInput
@@ -32,6 +34,11 @@ _DESCRIPTION = (
     "unsupported syntax are rejected. Query length, runtime, page rows, and response bytes "
     "are limited. Use list_tables or describe_table for object names; fix QUERY_REJECTED or "
     "UNDEFINED_OBJECT errors before retrying; add filters or LIMIT after TIMEOUT."
+)
+_EXPLAIN_DESCRIPTION = (
+    "Show the PostgreSQL plan for one validated read-only SELECT without running it. "
+    "The server adds EXPLAIN (FORMAT JSON); ANALYZE is never used. Use the summary to inspect "
+    "scan types and estimated cost, then use execute_query to retrieve bounded rows."
 )
 
 
@@ -95,18 +102,40 @@ def register_query_tools(server: FastMCP[AppState]) -> None:
         page_size: int | None = None,
     ) -> dict[str, Any]:
         """Validate and execute one bounded page of a read-only SQL query (FR-004/005)."""
+        started = perf_counter()
+        state = cast(AppState, context.request_context.lifespan_context)
         try:
             arguments = ExecuteQueryInput.model_validate(
                 {"sql": sql, "page": page, "page_size": page_size}
             )
         except ValidationError as error:
-            return cast(dict[str, Any], _tool_error(_invalid_input(error)))
+            envelope = _invalid_input(error)
+            write_query_audit(
+                state.settings.audit_log_path,
+                tool="execute_query",
+                query=sql,
+                status="error",
+                duration_ms=int((perf_counter() - started) * 1000),
+                category=envelope.error.category.value,
+                correlation_id=envelope.error.correlation_id,
+            )
+            return cast(dict[str, Any], _tool_error(envelope))
 
-        state = cast(AppState, context.request_context.lifespan_context)
         policy = SecurityPolicy.from_settings(state.settings)
         validation = validate(arguments.sql, policy)
         if isinstance(validation, QueryRejected):
-            return cast(dict[str, Any], _tool_error(_rejected_query(validation)))
+            envelope = _rejected_query(validation)
+            write_query_audit(
+                state.settings.audit_log_path,
+                tool="execute_query",
+                query=sql,
+                status="rejected",
+                duration_ms=int((perf_counter() - started) * 1000),
+                category="QUERY_REJECTED",
+                rule_id=validation.rule_id.value,
+                correlation_id=envelope.error.correlation_id,
+            )
+            return cast(dict[str, Any], _tool_error(envelope))
 
         try:
             result = await execute_validated_query(
@@ -116,6 +145,14 @@ def register_query_tools(server: FastMCP[AppState]) -> None:
                 page=arguments.page,
                 page_size=arguments.page_size,
             )
+            write_query_audit(
+                state.settings.audit_log_path,
+                tool="execute_query",
+                query=sql,
+                status="success",
+                duration_ms=result.duration_ms,
+                row_count=result.row_count,
+            )
             return result.as_dict()
         except ResponseBudgetError:
             envelope = ErrorEnvelope(
@@ -124,7 +161,92 @@ def register_query_tools(server: FastMCP[AppState]) -> None:
                     message="Query result metadata exceeds the configured response limit.",
                 )
             )
+            write_query_audit(
+                state.settings.audit_log_path,
+                tool="execute_query",
+                query=sql,
+                status="error",
+                duration_ms=int((perf_counter() - started) * 1000),
+                category=envelope.error.category.value,
+                correlation_id=envelope.error.correlation_id,
+            )
             return cast(dict[str, Any], _tool_error(envelope))
         except Exception as error:
             logger.debug("execute_query failed; mapping a sanitized error response.")
-            return cast(dict[str, Any], _tool_error(map_database_error(error)))
+            envelope = map_database_error(error)
+            write_query_audit(
+                state.settings.audit_log_path,
+                tool="execute_query",
+                query=sql,
+                status="error",
+                duration_ms=int((perf_counter() - started) * 1000),
+                category=envelope.error.category.value,
+                correlation_id=envelope.error.correlation_id,
+            )
+            return cast(dict[str, Any], _tool_error(envelope))
+
+    @server.tool(
+        name="explain_query",
+        description=_EXPLAIN_DESCRIPTION,
+        annotations=_ANNOTATIONS,
+        structured_output=True,
+    )
+    async def explain_query_tool(
+        context: Context[Any, Any, Any], sql: str, verbose: bool = False
+    ) -> dict[str, Any]:
+        """Return a bounded PostgreSQL JSON plan for validated SQL (FR-007, SEC-010)."""
+        started = perf_counter()
+        state = cast(AppState, context.request_context.lifespan_context)
+        try:
+            arguments = ExecuteQueryInput.model_validate({"sql": sql, "page": 1, "page_size": 1})
+        except ValidationError as error:
+            envelope = _invalid_input(error)
+            write_query_audit(
+                state.settings.audit_log_path,
+                tool="explain_query",
+                query=sql,
+                status="error",
+                duration_ms=int((perf_counter() - started) * 1000),
+                category=envelope.error.category.value,
+                correlation_id=envelope.error.correlation_id,
+            )
+            return cast(dict[str, Any], _tool_error(envelope))
+        validation = validate(arguments.sql, SecurityPolicy.from_settings(state.settings))
+        if isinstance(validation, QueryRejected):
+            envelope = _rejected_query(validation)
+            write_query_audit(
+                state.settings.audit_log_path,
+                tool="explain_query",
+                query=sql,
+                status="rejected",
+                duration_ms=int((perf_counter() - started) * 1000),
+                category="QUERY_REJECTED",
+                rule_id=validation.rule_id.value,
+                correlation_id=envelope.error.correlation_id,
+            )
+            return cast(dict[str, Any], _tool_error(envelope))
+        try:
+            result = await explain_validated_query(
+                state.engine, state.settings, validation, verbose=verbose
+            )
+            write_query_audit(
+                state.settings.audit_log_path,
+                tool="explain_query",
+                query=sql,
+                status="success",
+                duration_ms=result["duration_ms"],
+                row_count=0,
+            )
+            return result
+        except Exception as error:
+            envelope = map_database_error(error)
+            write_query_audit(
+                state.settings.audit_log_path,
+                tool="explain_query",
+                query=sql,
+                status="error",
+                duration_ms=int((perf_counter() - started) * 1000),
+                category=envelope.error.category.value,
+                correlation_id=envelope.error.correlation_id,
+            )
+            return cast(dict[str, Any], _tool_error(envelope))

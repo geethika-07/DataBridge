@@ -6,7 +6,7 @@
 
 ## Tasks
 
-- [ ] **T3.1 Pagination.** Stateless page/page_size over the validated statement, clamping, `has_more`, documented ordering caveat. *Depends:* T2.6. *Tests:* boundaries, empty, beyond-end, clamp.
+- [x] **T3.1 Pagination.** Stateless page/page_size over the validated statement, clamping, `has_more`, documented ordering caveat. *Depends:* T2.6. *Tests:* boundaries, empty, beyond-end, clamp. Verified by `scripts/test-integration.ps1` (empty and beyond-end cases) and existing clamp/bounded-fetch tests.
 - [ ] **T3.2 Error mapper and hints.** SQLSTATE to category table; closest-name suggestions for missing tables/columns using schema metadata; context fields; correlation IDs; redaction. *Depends:* T2.7, T1.5. *Tests:* one per category against real PostgreSQL errors.
 - [ ] **T3.3 `explain_query`.** Server-built `EXPLAIN (FORMAT JSON)`, never ANALYZE; plan summarizer; size cap. *Depends:* T2.2, T2.5. *Tests:* ATK-9xx, non-execution proof, summarizer fixtures.
 - [ ] **T3.4 Audit logging.** JSON-lines logger: timestamp, tool, query text, status, category/rule ID, duration, row count, correlation ID; rejections included; file path from config; logs never on stdout. *Depends:* T2.7. *Tests:* format, rejection records, no secrets.

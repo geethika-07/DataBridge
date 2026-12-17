@@ -18,7 +18,7 @@ from databridge.config import Settings
 from databridge.database.engine import create_engine
 from databridge.database.event_loop import configure_event_loop_policy
 from databridge.execution.errors import map_database_error
-from databridge.execution.executor import execute_validated_query
+from databridge.execution.executor import execute_validated_query, explain_validated_query
 from databridge.security.policy import SecurityPolicy
 from databridge.security.rules import ValidatedQuery
 from databridge.security.validator import validate
@@ -124,6 +124,24 @@ def test_SEC_006_page_size_clamps_and_bounded_fetch_reports_more(
         assert result.page_size_clamped is True
         assert len(result.rows) == 2
         assert result.has_more is True
+
+    asyncio.run(run())
+
+
+def test_AC_007_explain_plans_expensive_query_without_running_it(
+    query_engine: AsyncEngine,
+    query_settings: Settings,
+) -> None:
+    """EXPLAIN returns promptly for a query whose actual execution exceeds timeout (SEC-010)."""
+    query = _validated("SELECT count(*) FROM generate_series(1, 100000000000)", query_settings)
+
+    async def run() -> None:
+        started = perf_counter()
+        plan = await explain_validated_query(query_engine, query_settings, query)
+        assert perf_counter() - started < 3.0
+        assert plan["analyze"] is False
+        assert plan["plan"]
+        assert isinstance(plan["summary"]["node_types"], list)
 
     asyncio.run(run())
 

@@ -91,6 +91,16 @@ A minimal `BaseSettings` subclass using `SettingsConfigDict(env_prefix="DATABRID
 
 ## Notes for Phase 2
 
+### Phase 3 implementation notes
+
+- `explain_query` wraps only SQL regenerated from the validated SQLGlot AST in
+  server-owned `EXPLAIN (FORMAT JSON)` and runs it inside the same read-only,
+  timeout-bounded transaction. The `ANALYZE` option is never emitted. Plan summaries
+  walk PostgreSQL's plan tree in deterministic order and report only supplied fields.
+- Query audit records are append-only JSON lines at `audit_log_path`. Quoted SQL
+  literals are masked before persistence because a query literal can contain a
+  credential or token. This preserves query structure while protecting literal values.
+
 SQLGlot parses `EXPLAIN` as a `Command` fallback with a warning. Reject any `Command` fallback, and evaluate `error_level=RAISE` during validator design. In T2.1, probe `SHOW`, `DO`, `CALL`, `PREPARE`, `EXECUTE`, `LISTEN`, `NOTIFY`, `VACUUM`, and `LOCK` to establish their representations and ensure fail-closed rejection.
 
 ### T2.5-T2.8 executor and defense testing

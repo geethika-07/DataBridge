@@ -51,6 +51,7 @@ def test_FR_010_NFR_006_mcp_stdio_tools_and_error_envelope(
                 "describe_table",
                 "get_schema_context",
                 "execute_query",
+                "explain_query",
             }
             for tool in by_name.values():
                 assert tool.annotations is not None
@@ -119,6 +120,14 @@ def test_FR_010_NFR_006_mcp_stdio_tools_and_error_envelope(
             assert queried.structuredContent is not None
             assert queried.structuredContent["rows"] == [[1], [2]]
             assert queried.structuredContent["has_more"] is True
+
+            explained = await session.call_tool(
+                "explain_query", {"sql": "SELECT id FROM public.customers", "verbose": False}
+            )
+            assert explained.isError is False
+            assert explained.structuredContent is not None
+            assert explained.structuredContent["analyze"] is False
+            assert "summary" in explained.structuredContent
 
     asyncio.run(exercise_protocol())
 

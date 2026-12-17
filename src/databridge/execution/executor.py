@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from time import perf_counter
 from typing import Any, cast
 
@@ -68,6 +69,76 @@ def build_paged_statement(query: ValidatedQuery) -> str:
         f"SELECT * FROM ({generated}) AS _databridge_page "  # noqa: S608
         "LIMIT :_databridge_limit OFFSET :_databridge_offset"
     )
+
+
+def build_explain_statement(query: ValidatedQuery, *, verbose: bool = False) -> str:
+    """Build server-owned EXPLAIN around regenerated validated SQL (FR-007, SEC-010)."""
+    generated = query.expression.sql(dialect="postgres", pretty=False)
+    option = ", VERBOSE TRUE" if verbose else ""
+    return f"EXPLAIN (FORMAT JSON{option}) {generated}"
+
+
+def _summarize_plan(plan: Any) -> dict[str, Any]:
+    """Extract deterministic mechanical plan fields from PostgreSQL's JSON plan."""
+    root = plan[0].get("Plan", {}) if isinstance(plan, list) and plan else {}
+    nodes: list[str] = []
+    sequential: list[str] = []
+    indexes: list[str] = []
+    stack = [root] if isinstance(root, dict) else []
+    while stack:
+        node = stack.pop()
+        node_type = node.get("Node Type")
+        relation = node.get("Schema", "")
+        table = node.get("Relation Name", "")
+        if isinstance(node_type, str):
+            nodes.append(node_type)
+            qualified = f"{relation}.{table}" if relation else str(table)
+            if node_type == "Seq Scan" and qualified:
+                sequential.append(qualified)
+            if "Index" in node_type and qualified:
+                indexes.append(qualified)
+        children = node.get("Plans", [])
+        if isinstance(children, list):
+            stack.extend(reversed([child for child in children if isinstance(child, dict)]))
+    return {
+        "total_cost": root.get("Total Cost"),
+        "plan_rows": root.get("Plan Rows"),
+        "node_types": nodes,
+        "seq_scans": sequential,
+        "index_scans": indexes,
+    }
+
+
+async def explain_validated_query(
+    engine: AsyncEngine, settings: Settings, query: ValidatedQuery, *, verbose: bool = False
+) -> dict[str, Any]:
+    """Return size-bounded JSON plan without executing the underlying query (FR-007)."""
+    statement = build_explain_statement(query, verbose=verbose)
+    started = perf_counter()
+    async with engine.connect() as connection:
+        try:
+            await connection.exec_driver_sql("BEGIN READ ONLY")
+            await connection.exec_driver_sql(
+                f"SET LOCAL statement_timeout = '{settings.statement_timeout_ms}ms'"
+            )
+            await connection.exec_driver_sql(
+                f"SET LOCAL lock_timeout = '{settings.lock_timeout_ms}ms'"
+            )
+            await connection.exec_driver_sql(_search_path_statement(engine, settings))
+            result = await connection.execute(text(statement))
+            plan = result.scalar_one()
+        finally:
+            await connection.rollback()
+    output = {
+        "ok": True,
+        "plan": plan,
+        "summary": _summarize_plan(plan),
+        "analyze": False,
+        "duration_ms": int((perf_counter() - started) * 1000),
+    }
+    if len(json.dumps(output, separators=(",", ":")).encode()) > settings.max_response_bytes:
+        raise ValueError("Query plan exceeds the configured response limit.")
+    return output
 
 
 def _search_path_statement(engine: AsyncEngine, settings: Settings) -> str:
