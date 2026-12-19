@@ -1,4 +1,12 @@
 $ErrorActionPreference = 'Stop'
+$oldTemp = $env:TEMP
+$oldTmp = $env:TMP
+$temporaryRoot = Join-Path $env:LOCALAPPDATA 'databridge-tmp'
+$temporaryPath = Join-Path $temporaryRoot ((Get-Date).ToString('yyyyMMdd-HHmmss-fff') + '-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $temporaryPath -Force -ErrorAction Stop | Out-Null
+$env:TEMP = $temporaryPath
+$env:TMP = $temporaryPath
+try {
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $envPath = Join-Path $repoRoot '.env'
 $python = Join-Path $repoRoot '.venv\Scripts\python.exe'
@@ -53,4 +61,10 @@ finally {
     $adminPassword = $null
     $values['DATABRIDGE_DB_PASSWORD'] = $null
     $values['POSTGRES_ADMIN_PASSWORD'] = $null
+}
+}
+finally {
+    if ($null -ne $oldTemp) { $env:TEMP = $oldTemp }
+    if ($null -ne $oldTmp) { $env:TMP = $oldTmp }
+    Remove-Item -LiteralPath $temporaryPath -Recurse -Force -ErrorAction SilentlyContinue
 }

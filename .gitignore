@@ -34,3 +34,6 @@ logs/
 .tmp/
 
 .tmp/
+
+.tmp/
+.tmp_old/

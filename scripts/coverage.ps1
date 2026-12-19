@@ -1,10 +1,14 @@
 $ErrorActionPreference = 'Stop'
+$oldTemp = $env:TEMP
+$oldTmp = $env:TMP
+$temporaryRoot = Join-Path $env:LOCALAPPDATA 'databridge-tmp'
+$temporaryPath = Join-Path $temporaryRoot ((Get-Date).ToString('yyyyMMdd-HHmmss-fff') + '-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $temporaryPath -Force -ErrorAction Stop | Out-Null
+$env:TEMP = $temporaryPath
+$env:TMP = $temporaryPath
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $envPath = Join-Path $repoRoot '.env'
 $python = Join-Path $repoRoot '.venv\Scripts\python.exe'
-$temporaryPath = Join-Path $repoRoot '.tmp\sys'
-$oldTemp = $env:TEMP
-$oldTmp = $env:TMP
 $oldCoverageProcessStart = $env:COVERAGE_PROCESS_START
 $previousTestUrl = $env:DATABRIDGE_TEST_DATABASE_URL
 $previousAdminUrl = $env:DATABRIDGE_TEST_ADMIN_DATABASE_URL
@@ -18,10 +22,6 @@ try {
     if (-not (Test-Path -LiteralPath $python)) {
         throw 'Project virtual environment Python was not found at .venv\Scripts\python.exe.'
     }
-
-    New-Item -ItemType Directory -Path $temporaryPath -Force | Out-Null
-    $env:TEMP = $temporaryPath
-    $env:TMP = $temporaryPath
 
     foreach ($line in Get-Content -LiteralPath $envPath) {
         if ($line -match '^\s*([A-Za-z_][A-Za-z0-9_]*)=(.*)$') {
@@ -80,6 +80,7 @@ finally {
     }
     $runtimePassword = $null
     $adminPassword = $null
+    Remove-Item -LiteralPath $temporaryPath -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 exit $scriptExitCode

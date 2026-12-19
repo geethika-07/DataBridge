@@ -1,4 +1,11 @@
 $ErrorActionPreference = 'Continue'
+$oldTemp = $env:TEMP
+$oldTmp = $env:TMP
+$temporaryRoot = Join-Path $env:LOCALAPPDATA 'databridge-tmp'
+$temporaryPath = Join-Path $temporaryRoot ((Get-Date).ToString('yyyyMMdd-HHmmss-fff') + '-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $temporaryPath -Force -ErrorAction Stop | Out-Null
+$env:TEMP = $temporaryPath
+$env:TMP = $temporaryPath
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $python = Join-Path $repoRoot '.venv\Scripts\python.exe'
 $checksFailed = $false
@@ -37,7 +44,14 @@ try {
     }
 }
 finally {
-    Pop-Location
+    try {
+        Pop-Location
+    }
+    finally {
+        if ($null -ne $oldTemp) { $env:TEMP = $oldTemp }
+        if ($null -ne $oldTmp) { $env:TMP = $oldTmp }
+        Remove-Item -LiteralPath $temporaryPath -Recurse -Force -ErrorAction SilentlyContinue
+    }
 }
 
 if ($checksFailed) {
