@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -21,20 +22,21 @@ def _server_parameters(
 ) -> StdioServerParameters:
     """Build an isolated stdio process environment without printing its database URL."""
     repo_root = Path(__file__).resolve().parents[2]
-    executable = (
-        repo_root / ".venv" / "Scripts" / "databridge.exe"
-        if os.name == "nt"
-        else repo_root / ".venv" / "bin" / "databridge"
-    )
-    assert executable.is_file(), "Install the project to create the databridge console script."
     child_environment = os.environ.copy()
+    source_root = str(repo_root / "src")
+    existing_pythonpath = child_environment.get("PYTHONPATH")
+    child_environment["PYTHONPATH"] = (
+        source_root
+        if not existing_pythonpath
+        else os.pathsep.join((source_root, existing_pythonpath))
+    )
     child_environment["DATABRIDGE_DATABASE_URL"] = test_database_url.get_secret_value()
     child_environment["DATABRIDGE_ALLOWED_SCHEMAS"] = "public"
     if audit_log_path is not None:
         child_environment["DATABRIDGE_AUDIT_LOG_PATH"] = str(audit_log_path)
     return StdioServerParameters(
-        command=str(executable),
-        args=[],
+        command=sys.executable,
+        args=["-m", "databridge.server"],
         env=child_environment,
         cwd=str(repo_root),
     )
