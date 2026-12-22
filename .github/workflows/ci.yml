@@ -58,7 +58,9 @@ jobs:
         shell: bash
         run: |
           export PGHOST=127.0.0.1 PGPORT=5432 PGUSER="$POSTGRES_USER" PGPASSWORD="$POSTGRES_PASSWORD"
+          # Match /docker-entrypoint-initdb.d ordering: seed SQL, then role shell script.
           psql --set=ON_ERROR_STOP=1 --dbname="$POSTGRES_DB" --file=scripts/db/init/01-seed.sql
+          export DATABRIDGE_DB_PASSWORD
           bash scripts/db/init/02-roles.sh
       - run: pytest -m integration -v
       - run: pytest --cov=databridge --cov-branch --cov-report=term --cov-fail-under=85
