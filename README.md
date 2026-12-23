@@ -92,6 +92,4 @@ The image is non-root and uses pinned `constraints.txt`. To attach the stdio ser
 
 DataBridge is PostgreSQL-only and uses a single-user trust model. It does not authenticate individual model users, mask columns, or prevent prompt injection from data the database role can read. Offset pages may shift without a stable `ORDER BY`. PostgreSQL can still spend resources on allowed queries until its timeout cancels them. Review [Security](docs/security.md) and [Design](docs/design.md) before exposing the server beyond a trusted local environment.
 
-## License
 
-MIT. See [LICENSE](LICENSE).
